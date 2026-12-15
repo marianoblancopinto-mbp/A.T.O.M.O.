@@ -69,14 +69,15 @@ tarea nueva (T10, T11…), con el mismo formato.
   3. Bajar `https://atomo2100.vercel.app/` y su JS principal, y buscar en el JS el host de Render.
      Si no está, `VITE_SERVER_URL` falta en Vercel y el modo En vivo no anda publicado.
   4. Con `gh api repos/marianoblancopinto-mbp/a.t.o.m.o./deployments` y los estados de los
-     commits: hay dos proyectos de Vercel (`atomo2100` y `atomov2`) que publican cada push.
-     Confirmar cuál se usa.
+     commits: hay dos proyectos de Vercel (`atomo2100` y `atomov2`) y además un proyecto de
+     Netlify (`atomo2100`, aunque PR #5 sacó `netlify.toml`) que publican cada push o PR.
+     Confirmar cuál se usa y proponerle a Mariano apagar los otros.
   5. Si la red de la sesión no llega a esos sitios, no buscar otro camino: producto le pide a
      Mariano que los habilite en el entorno o que abra él esas tres direcciones y le pase qué ve.
 - **Terminada cuando:** el reporte (en `notas/servidor.md` y en un mensaje de producto a Mariano)
   dice, para cada punto, qué respondió; y si falta algo de configuración, qué tiene que hacer
   Mariano y dónde, en pasos simples (por ejemplo: agregar `VITE_SERVER_URL` en Vercel y volver a
-  publicar; apagar el proyecto de Vercel que no se usa).
+  publicar; apagar los proyectos de Vercel o Netlify que no se usan).
 - **Estado:** pendiente
 
 ### T3 — Una partida completa hasta la victoria, en los dos modos
