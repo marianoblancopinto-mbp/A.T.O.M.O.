@@ -1,0 +1,32 @@
+# A.T.O.M.O. — Decisiones
+
+Lo mantiene producto. Cada decisión tiene número, fecha, quién y por qué. Una decisión no se
+reescribe: se reemplaza con otra nueva que lo diga ("reemplaza a D3"). Las D1 a D6 se escribieron
+el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estaba hecho.
+
+- **D1 (2026-08-30, PR #1).** Monorepo con tres paquetes: `shared` (motor y datos), `server` y el
+  cliente en la raíz (`src/`). El cliente y el servidor comparten el motor por `@atomo/shared`;
+  eso no rompe la separación, porque el cliente sólo muestra la vista que le manda el servidor.
+- **D2 (2026-11-24, PR #3).** El servidor es la única autoridad: identidad por token, comandos
+  validados, azar en el servidor y una vista filtrada por jugador (`engine/view.ts`). El plan
+  anterior con Supabase (`.agent/workflows/refactor-tegmap.md`) queda descartado; ese archivo es
+  historia.
+- **D3 (2026-11-24, PR #3).** El defensor ve la carta del atacante en el modo En vivo. Queda como
+  bandera `REVEAL_ATTACKER_CARD_TO_DEFENDER` para revisarlo con las reglas.
+- **D4 (2026-11-24, PR #5).** Dónde corre cada pieza: el cliente en Vercel; el servidor En vivo en
+  Render, porque necesita un proceso que mantenga WebSockets abiertos y las funciones de Vercel no
+  lo permiten. Con Render gratis el servidor se duerme a los ~15 min. Cambiar de hosting es
+  cambiar el adaptador (`GameRoom.ts`), no la lógica (`session.ts` y el motor).
+- **D5 (2026-11-25, PR #6).** Segundo modo, **Correspondencia**: plazo por jugada, partida
+  guardada en Postgres, API HTTP como función de Vercel, combate comprometido de 3 cartas. Base de
+  datos (estándar, regla 9): hace falta porque la partida tiene que vivir días sin que nadie esté
+  conectado. Los plazos se aplican al consultar o jugar, sin cron ni proceso aparte, para no
+  sumar piezas.
+- **D6 (2026-11-26, PR #7).** `/api/health` informa si hay base y si responde; la API acepta los
+  nombres de variable que ponen las integraciones de Vercel (`STORAGE_DATABASE_URL` y parecidos).
+- **D7 (2026-12-14, Mariano).** *"let's not waste time on windows/linux cross compatibility at the
+  very start of the project, we will work on it only if the platform is launched to actual
+  users."*
+- **D8 (2026-12-15, Iris).** Equipo de roles: producto (lead), motor, servidor y cliente, todos
+  activos (`docs/equipo/EQUIPO.md`). Sigue el estándar de diseño común
+  (`docs/equipo/ESTANDAR-DISENO.md`). Foco pedido por Mariano: los dos modos andando y estables.
