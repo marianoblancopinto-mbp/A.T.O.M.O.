@@ -49,7 +49,8 @@ edita desde acá.
     cuando la tarea es grande o hay dos tareas en paralelo.
   - No se lee el repo entero: el README, la tarea y los archivos que la tarea nombra.
 - **Sesiones a la vez por rol:** 1.
-- **Git:** nadie commitea en `main`. Cada tarea es una rama y un PR; el merge es de Mariano. Nada
+- **Git:** nadie commitea en `main`. Cada tarea es una rama y un PR. Desde D10 el lead mergea cuando todos
+  los chequeos pasan y le avisa a Mariano qué mergeó. Nada
   de force-push ni de reescribir historia. Mensajes de commit en español.
 - **Lo que llega a `main` llega a los jugadores.** Vercel publica el cliente y la API de
   correspondencia con cada push a `main`, y Render publica el servidor en vivo. Cada PR tiene una

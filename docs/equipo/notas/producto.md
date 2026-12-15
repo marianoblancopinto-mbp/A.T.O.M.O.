@@ -17,3 +17,4 @@
 - 2026-12-15 — claude/project-thread-fifihu — PR #9 (T1, T4, T10, T11), alineado con el equipo de PR #8.
 - 2026-12-15 — claude/project-thread-fifihu — prueba en el sitio después del merge de #9; T12.
 - 2026-12-15 — claude/project-thread-fifihu — merge de #10; batalla completa probada en el sitio (`c86abjvmg`).
+- 2026-12-15 — claude/project-thread-fifihu — merge de #13; D10: el lead mergea sus PRs cuando pasan los chequeos.
