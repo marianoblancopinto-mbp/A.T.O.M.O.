@@ -1,13 +1,17 @@
 # Notas — servidor
 
 ## Estado actual
-- Sin tareas en curso.
+- T1 en PR #9. T2 en curso: falta lo que no se llega a ver desde la nube (Render, JS del sitio).
 
 ## A tener en cuenta
-- En la nube no se llega a `atomo2100.vercel.app` desde la terminal (el proxy lo bloquea). Sí se
-  puede leer `/api/health` con WebFetch y jugar con el navegador remoto.
-- `/api/health` dice si la base responde y qué variable usa (nunca su valor).
-- `npm run lint` tiene 63 errores viejos; por eso no está en GitHub Actions todavía (T12).
+- En vivo: servidor Colyseus en Render (`atomo-server.onrender.com`, plan gratis: se duerme a los
+  ~15 min y tarda ~50 s en despertar). El cliente lo encuentra por `VITE_SERVER_URL`, que Vercel
+  incrusta al compilar.
+- Correspondencia: función `/api` en Vercel + Postgres (Neon). `/api/health` dice si hay base.
+- Al 2026-12-15 no hay chequeos automáticos en los PR (T1).
+- Desde la terminal de la nube no se llega a `atomo2100.vercel.app` ni a Render (el proxy lo
+  bloquea). `/api/health` se lee con WebFetch y el sitio se juega con el navegador remoto.
 
 ## Bitácora
-- 2026-12-15 — claude/project-thread-fifihu — T04: GitHub Actions corre tests y builds en cada PR.
+- 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
+- 2026-12-15 — claude/project-thread-fifihu — T1: `verificar.yml` (PR #9). T2: `/api/health` ok; crear En vivo falla al instante.

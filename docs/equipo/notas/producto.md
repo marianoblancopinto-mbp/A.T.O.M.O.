@@ -1,16 +1,17 @@
 # Notas — producto
 
 ## Estado actual
-- 2026-12-15: se armó el equipo. Un solo PR desde `claude/project-thread-fifihu` con el equipo y
-  T01–T04, porque la sesión sólo tenía permiso para empujar a esa rama. Desde el próximo trabajo,
-  una rama por tarea si Mariano lo confirma.
-- Espera a Mariano: merge del PR, T05 (servidor en vivo), P01 (usuarios).
-- Partida de prueba `cwtwf7gdm` (26/11) puede seguir en la base. No se borra sin su sí.
+- PR #9: T1, T4 (motor), T10 y T11. Espera a Mariano: `VITE_SERVER_URL` y Render (T2), D9.
 
 ## A tener en cuenta
-- Los dos modos se llaman **En vivo** y **Correspondencia** (así aparecen en el lobby).
-- El sitio publicado sólo se puede probar con el navegador remoto (la terminal no llega).
-- Email para avisos de turno: opcional, no se le pide a los jugadores por ahora (Mariano, 2026-12-15).
+- Foco pedido por Mariano (2026-12-15): los dos modos, "En vivo" y "Correspondencia", andando y
+  estables lo antes posible. Ser proactivo con lo que impida jugar una partida completa.
+- Tres proyectos publican este repo en cada push o PR: Vercel `atomo2100` y `atomov2`, y Netlify
+  `atomo2100`. El que se usa es `atomo2100.vercel.app`; T2 lo confirma.
+- La última sesión que trabajó el juego fue la del 2026-11-26 (rama `claude/cool-hopper-g4qcr5`,
+  PR #6 y #7).
+- La partida de prueba `cwtwf7gdm` (2026-11-26) puede seguir en la base: no se borra sin el sí de Mariano.
 
 ## Bitácora
-- 2026-12-15 — claude/project-thread-fifihu — equipo, plan en `TAREAS.md`, T01–T04.
+- 2026-12-15 — claude/project-thread-y11gnv — Iris crea el equipo, el estándar, las decisiones y la lista de tareas.
+- 2026-12-15 — claude/project-thread-fifihu — PR #9 (T1, T4, T10, T11), alineado con el equipo de PR #8.

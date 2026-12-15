@@ -1,40 +1,38 @@
 # A.T.O.M.O. — Decisiones
 
-Decisiones de estructura (D) y preguntas que son de Mariano (P). Una decisión aceptada no se
-reescribe: se reemplaza con otra que la cite.
+Lo mantiene producto. Cada decisión tiene número, fecha, quién y por qué. Una decisión no se
+reescribe: se reemplaza con otra nueva que lo diga ("reemplaza a D3"). Las D1 a D6 se escribieron
+el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estaba hecho.
 
-## D01 — Equipo chico (2026-12-15)
-Un lead (producto) y tres roles de desarrollo, uno por pieza (motor, servidor, cliente). No hay
-ingeniería conceptual ni básica como en SDC: el juego ya tiene su estructura y producto anota acá
-las decisiones nuevas. Detalle en `docs/equipo/EQUIPO.md`.
-
-## D02 — Plataformas (2026-12-14)
-Regla de Mariano para todos los equipos, en sus palabras: *"let's not waste time on
-windows/linux cross compatibility at the very start of the project, we will work on it only if
-the platform is launched to actual users."*
-
-## D03 — Por qué hay servidor y base de datos (registro de lo que ya existía)
-Estándar de diseño, regla 9: cada pieza pesada necesita su motivo escrito.
-- **Servidor en vivo (Colyseus en Render):** el modo en vivo necesita conexiones abiertas
-  (WebSockets) y un proceso que no se apague; las funciones de Vercel no lo permiten.
-- **Postgres (Neon):** en correspondencia la partida dura días y nadie está conectado; tiene que
-  vivir en un lugar compartido. Los plazos se aplican al consultar, así que no hace falta un
-  proceso ni un cron.
-
-## D04 — Cómo cumple el estándar de diseño (2026-12-15)
-El estándar vive en `marianoblancopinto-mbp/taller` (`ESTANDAR-DISENO.md`); acá sólo se apunta a
-él. Estado contra sus reglas:
-- Cumple: 1 (motor separado de la pantalla, con tests), 2 (la base es el único lugar que guarda
-  partidas, con tests sobre memoria y PGlite), 5 (este archivo), 6 (`DATABASE_URL`), 7 (desde
-  T04), 8 (`README.md`), 9 (D03), 10 (D02), 11 (Vercel despliega desde `main`), 12 (cada asiento
-  tiene su clave).
-- Falta: 3 (T10), 4 (T11), 13 (T09).
-- La regla 14 no aplica todavía (D02).
-Ningún chequeo de lint en las acciones hasta T12.
-
-## P01 — Identidad de los jugadores en partidas largas (abierta)
-Mariano (2026-12-15) preguntó si conviene que cada jugador tenga un nombre de usuario para
-reconocerlo y retomar partidas a lo largo de días. Hoy ya existe un nombre por partida y un
-enlace personal secreto por jugador, sin email ni contraseña. Propuesta de producto: mantener
-eso, sumar T08 (recuperar el enlace) y dejar cuentas con usuario para cuando haya jugadores que
-lo pidan. Espera su respuesta.
+- **D1 (2026-08-30, PR #1).** Monorepo con tres paquetes: `shared` (motor y datos), `server` y el
+  cliente en la raíz (`src/`). El cliente y el servidor comparten el motor por `@atomo/shared`;
+  eso no rompe la separación, porque el cliente sólo muestra la vista que le manda el servidor.
+- **D2 (2026-11-24, PR #3).** El servidor es la única autoridad: identidad por token, comandos
+  validados, azar en el servidor y una vista filtrada por jugador (`engine/view.ts`). El plan
+  anterior con Supabase (`.agent/workflows/refactor-tegmap.md`) queda descartado; ese archivo es
+  historia.
+- **D3 (2026-11-24, PR #3).** El defensor ve la carta del atacante en el modo En vivo. Queda como
+  bandera `REVEAL_ATTACKER_CARD_TO_DEFENDER` para revisarlo con las reglas.
+- **D4 (2026-11-24, PR #5).** Dónde corre cada pieza: el cliente en Vercel; el servidor En vivo en
+  Render, porque necesita un proceso que mantenga WebSockets abiertos y las funciones de Vercel no
+  lo permiten. Con Render gratis el servidor se duerme a los ~15 min. Cambiar de hosting es
+  cambiar el adaptador (`GameRoom.ts`), no la lógica (`session.ts` y el motor).
+- **D5 (2026-11-25, PR #6).** Segundo modo, **Correspondencia**: plazo por jugada, partida
+  guardada en Postgres, API HTTP como función de Vercel, combate comprometido de 3 cartas. Base de
+  datos (estándar, regla 9): hace falta porque la partida tiene que vivir días sin que nadie esté
+  conectado. Los plazos se aplican al consultar o jugar, sin cron ni proceso aparte, para no
+  sumar piezas.
+- **D6 (2026-11-26, PR #7).** `/api/health` informa si hay base y si responde; la API acepta los
+  nombres de variable que ponen las integraciones de Vercel (`STORAGE_DATABASE_URL` y parecidos).
+- **D7 (2026-12-14, Mariano).** *"let's not waste time on windows/linux cross compatibility at the
+  very start of the project, we will work on it only if the platform is launched to actual
+  users."*
+- **D8 (2026-12-15, Iris).** Equipo de roles: producto (lead), motor, servidor y cliente, todos
+  activos (`docs/equipo/EQUIPO.md`). Sigue el estándar de diseño común
+  (`docs/equipo/ESTANDAR-DISENO.md`). Foco pedido por Mariano: los dos modos andando y estables.
+- **D9 (2026-12-15, Mariano).** Sobre T8: el email para avisar el turno queda **opcional**; por
+  ahora no se le pide a los jugadores. Preguntó además si conviene que cada jugador tenga un nombre
+  de usuario para reconocerlo en partidas largas. Hoy cada jugador ya tiene un nombre y un enlace
+  personal secreto que abre su asiento en cualquier dispositivo, sin email ni contraseña. Propuesta
+  de producto (sin decidir): mantener eso, sumar que el anfitrión pueda generar un enlace nuevo para
+  quien lo pierda, y dejar cuentas con usuario para cuando los jugadores lo pidan.

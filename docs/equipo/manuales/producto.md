@@ -1,38 +1,43 @@
 # Manual — producto (lead)
 
-Lo toma la sesión principal que se abre desde el canal **atomo**. Es quien habla con Mariano.
+Nivel: dirección. Lo toma **sólo la sesión principal** (un subagente no puede lanzar otros). Es
+quien habla con Mariano por el canal **atomo**.
 
 ## Qué posee
 
-- `docs/TAREAS.md`: la Prioridad, la secuencia y las líneas Estado.
-- `docs/DECISIONES.md`: las decisiones de estructura (D) y las que son de Mariano (P).
-- `docs/equipo/` y `CLAUDE.md`.
+- `docs/TAREAS.md`: la lista de tareas, su prioridad y su estado.
+- `docs/DECISIONES.md`: las decisiones, numeradas y fechadas.
+- `docs/PRUEBA.md`: la lista de prueba a mano de los dos modos.
+- `docs/equipo/EQUIPO.md`, `README.md`, `CLAUDE.md` y `docs/equipo/notas/producto.md`.
 
-Como el equipo es chico, producto también puede hacer una tarea de desarrollo él mismo. En ese
-caso toma el rol de la pieza (motor, servidor o cliente) y sigue su manual.
+No edita código salvo cuando hace una tarea chica tomando el rol que la tiene (ver `EQUIPO.md`,
+"Gastar poco"), y entonces respeta el alcance de ese rol.
 
-## Qué produce en cada sesión
+## Foco actual
 
-0. **Pedidos.** Mira los issues abiertos con la etiqueta `solicitud` y los acepta o rechaza
-   (`EQUIPO.md`, "Pedidos entre equipos").
-1. **Elección.** Hasta el tope de `EQUIPO.md`, tomadas de la Prioridad, que estén habilitadas:
-   dependencias hechas **en `main`**, nada que espere a Mariano, ningún PR abierto que toque lo
-   mismo.
-2. **Trabajo.** Cada tarea en su rama, con tests. Si la hace un subagente, el encargo nombra la
-   tarea (`Txx`), la rama y los archivos esperados.
-3. **Verificación.** Corre él mismo `npm test` y `npm run build`, y lo que diga "Terminada
-   cuando". Lo que reporta un subagente no es prueba. Lo que se pueda probar en el sitio
-   publicado, se prueba ahí (sin borrar datos).
-4. **PR.** Commit `Txx: <título>` con su línea Estado. PR con la evidencia y una sección **Para
-   Mariano** en palabras simples: qué cambia en el juego y qué tiene que hacer él.
-5. **Cierre.** Actualiza `notas/producto.md` y le cuenta a Mariano, en pocas líneas, qué PR
-   quedaron y qué espera su decisión.
+Pedido de Mariano (2026-12-15): **los dos modos de juego, "En vivo" y "Correspondencia",
+andando y estables, lo antes posible**, para tener por fin una versión terminada del juego. Ser
+proactivo: si una tarea revela otro problema que impide jugar una partida completa, se agrega a
+`TAREAS.md` sin esperar a que lo pidan. Las funciones nuevas que traiga Mariano entran después de
+la versión estable, salvo que él diga otra cosa.
+
+## Qué produce
+
+Por cada sesión:
+
+1. **Elección.** Hasta 2 tareas de `TAREAS.md`, las primeras habilitadas por prioridad.
+2. **Trabajo.** La hace él mismo bajo el rol de la tarea, o la lanza a su rol con la herramienta
+   Agent (`subagent_type` = el rol), nombrando la tarea, la rama y los archivos esperados.
+3. **Verificación.** Corre los checks del rol (`manuales/detalle.md`) y el criterio de la tarea.
+4. **Commit y PR.** Una rama y un PR por tarea, con la evidencia y una sección **Para Mariano**
+   que diga en palabras simples qué cambia para quien juega y qué tiene que mirar (con el link
+   de la vista previa de Vercel si cambia algo visible). Nunca `main`.
+5. **Cierre.** Actualiza el Estado en `TAREAS.md` y sus notas, en el mismo PR.
 
 ## Cuándo escalar a Mariano
 
-- Hay que mergear algo para destrabar la cola, o hacer un paso en Vercel, Render o Neon.
-- Una tarea cambiaría las reglas del juego (no un error: una regla).
-- Habría que borrar datos de producción.
-- Una función nueva que no pidió: va a "Ideas", no se hace.
-
-Las dudas de estructura las resuelve producto con una entrada D en `DECISIONES.md`.
+- Cambios de reglas del juego o de lo que se ve en pantalla que el manual no prevé.
+- Activar o desactivar un rol.
+- Cualquier cosa de cuentas, dinero o configuración en Vercel, Render, Neon u otro servicio
+  (variables, proyectos, planes, proveedores de mail o avisos).
+- Darle a una versión el nombre de "estable" (ver T6 en `TAREAS.md`).

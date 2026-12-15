@@ -1,96 +1,201 @@
 # A.T.O.M.O. — Tareas
 
-Objetivo: **los dos modos jugables y estables en el sitio publicado** (`atomo2100.vercel.app`).
-Ordenadas por lo que más impide jugar. Producto mantiene este archivo (`docs/equipo/`).
+Lo mantiene producto (`docs/equipo/EQUIPO.md`). Sin plazos. Cada tarea: ID, rol, por qué, qué
+hacer, criterio de terminada y una línea **Estado** (`pendiente`, `en curso (rama)`, `PR #n`,
+`hecha`, `bloqueada (motivo)`). Cada tarea está escrita para que una sesión nueva la tome sin
+haber estado acá: si algo no alcanza, producto completa la tarea antes de lanzarla.
 
-## Estado al 2026-12-15
+## Dónde está el juego (2026-12-15)
 
-- **Correspondencia:** anduvo de punta a punta en el sitio el 26/11 (crear, unirse, preturno,
-  ataque, defensa, informe). La base responde (`/api/health`: `postgres`, conexión `ok`).
-  Pendiente: probar en el sitio que la partida avance sola cuando vence un plazo.
-- **En vivo:** en el sitio publicado no se puede crear una partida ("Error al crear la
-  partida."). El error es inmediato: el sitio no tiene la dirección del servidor en vivo
-  (`VITE_SERVER_URL`), o el servidor de Render no está levantado. Se arregla con un paso de
-  Mariano (T05).
-- Tests: 58 pasan (50 antes de esta sesión).
+Dos modos, que se eligen en el lobby:
+
+- **En vivo** (`pace: 'live'`): todos conectados a la vez. Servidor Colyseus en Render
+  (`atomo-server.onrender.com`), WebSockets. Servidor autoritativo desde PR #3; la última
+  publicación en Render es del 2026-11-26. Probado en navegador con dos jugadores (lobby,
+  preturno, ataque, batalla, conquista, fin de turno, recarga). **Sin probar en una partida real
+  desde PR #3:** misiones, carrera nuclear (la única forma de ganar), espionaje y tratados. No se
+  sabe si `VITE_SERVER_URL` está puesta en Vercel, sin la cual el cliente publicado no encuentra
+  el servidor.
+- **Correspondencia** (`pace: 'async'`): cada uno juega cuando puede, con plazo por jugada
+  (10 min a 48 h). API `/api` en Vercel + Postgres (Neon), combate comprometido de 3 cartas.
+  Según la sesión del 2026-11-26 funciona en producción (`atomo2100.vercel.app`). **Sin probar en
+  producción:** que el juego actúe solo cuando vence un plazo, y avisos que quedan en pantalla
+  después de una batalla. Los plazos se aplican sólo cuando alguien abre la partida: si nadie la
+  abre, no avanza, y el jugador de turno no se entera de que le toca (T8).
+
+Base técnica: 50 tests pasan, `tsc -b` limpio, ESLint con 61 errores heredados, sin chequeos
+automáticos en los PR.
 
 ## Prioridad
 
-1. T05 — conectar el servidor en vivo (espera a Mariano).
-2. T06 — probar correspondencia completa en el sitio, con plazos vencidos (después del merge de T03).
-3. T07 — probar en vivo completo en el sitio (después de T05).
-4. T09 — que una actualización no rompa las partidas por correspondencia en curso.
-5. T08 — no perder el asiento en partidas largas.
+Pedido de Mariano (2026-12-15): **los dos modos andando y estables, lo antes posible**, para
+tener una versión terminada del juego. Orden, de lo más chico y barato a lo más grande:
+
+1. **T1** (servidor): chequeos automáticos en cada PR. Todo lo demás se apoya en el tilde verde.
+2. **T2** (servidor): confirmar que los dos modos publicados responden.
+3. **T3** (motor): una partida completa hasta la victoria, en los dos modos, como test.
+4. **T4** (cliente): avisos que quedan en pantalla después de una batalla.
+5. **T5** (producto, con Mariano): prueba a mano de los dos modos con `docs/PRUEBA.md`.
+6. **T6** (producto): versión estable.
+7. **T7** (cliente): limpiar los errores de ESLint. Puede ir en paralelo desde T4.
+8. **T8** (servidor y cliente): avisar al jugador de Correspondencia cuando le toca. Necesita una
+   decisión de Mariano.
+9. **T9** (servidor): el contrato de la API escrito y probado (estándar, regla 3).
+
+10. **T10** (cliente): mensaje claro cuando En vivo no tiene servidor. PR #9.
+11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
+
+Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
+tarea nueva (T10, T11…), con el mismo formato.
 
 ## Tareas
 
-### T01 — "OFENSIVA EN CURSO" queda en pantalla después de la batalla
-Rol: motor. **Estado:** hecha en el PR del equipo, esperando merge. El aviso al defensor se
-borra al resolverse la batalla (defensa a mano, automática o turno vencido). Test:
-`async.test.ts`, "el aviso … desaparece cuando la batalla termina" (falla sin el arreglo).
+### T1 — Chequeos automáticos en cada PR
+- **Rol:** servidor.
+- **Por qué:** estándar de diseño, regla 7. Hoy nada corre los tests en un PR, y el merge es de
+  Mariano, que no lee código: el tilde verde es su señal.
+- **Qué:** `.github/workflows/verificar.yml` que en cada PR y en cada push a `main`, con Node 22,
+  corra `npm ci`, `npx tsc -b`, `npm test`, `npm run build` y `npm run build:vercel`. ESLint queda
+  afuera hasta T7. Nada de secretos: la API se prueba en memoria y con PGlite, como ya hacen los
+  tests.
+- **Terminada cuando:** el PR de esta tarea muestra el chequeo en verde; un test roto a propósito
+  en una rama aparte lo pone en rojo (link en el PR, y esa rama se borra después).
+- **Estado:** PR #9 (`.github/workflows/verificar.yml`, en verde en el PR). Falta la prueba con un test roto a propósito.
 
-### T02 — mensaje claro cuando el modo en vivo no tiene servidor
-Rol: cliente. **Estado:** hecha en el PR del equipo, esperando merge. Sin servidor configurado
-dice "El modo en vivo todavía no está disponible en este sitio…"; si el servidor no responde,
-explica que puede estar despertando. Test: `src/hooks/liveServer.test.ts`.
+### T2 — Los dos modos publicados responden
+- **Rol:** servidor (sólo lectura; no cambia código salvo que encuentre un error del repo).
+- **Por qué:** antes de arreglar nada hay que saber qué está caído. No se sabe si el cliente
+  publicado encuentra al servidor en vivo.
+- **Qué:**
+  1. `GET https://atomo-server.onrender.com/health` (puede tardar ~50 s si está dormido).
+  2. `GET https://atomo2100.vercel.app/api/health`: tiene que decir que hay base y que responde.
+  3. Bajar `https://atomo2100.vercel.app/` y su JS principal, y buscar en el JS el host de Render.
+     Si no está, `VITE_SERVER_URL` falta en Vercel y el modo En vivo no anda publicado.
+  4. Con `gh api repos/marianoblancopinto-mbp/a.t.o.m.o./deployments` y los estados de los
+     commits: hay dos proyectos de Vercel (`atomo2100` y `atomov2`) y además un proyecto de
+     Netlify (`atomo2100`, aunque PR #5 sacó `netlify.toml`) que publican cada push o PR.
+     Confirmar cuál se usa y proponerle a Mariano apagar los otros.
+  5. Si la red de la sesión no llega a esos sitios, no buscar otro camino: producto le pide a
+     Mariano que los habilite en el entorno o que abra él esas tres direcciones y le pase qué ve.
+- **Terminada cuando:** el reporte (en `notas/servidor.md` y en un mensaje de producto a Mariano)
+  dice, para cada punto, qué respondió; y si falta algo de configuración, qué tiene que hacer
+  Mariano y dónde, en pasos simples (por ejemplo: agregar `VITE_SERVER_URL` en Vercel y volver a
+  publicar; apagar los proyectos de Vercel o Netlify que no se usan).
+- **Estado:** en curso. 2026-12-15: `/api/health` responde `postgres`, conexión `ok`. En el
+  sitio publicado, crear una partida En vivo falla al instante ("Error al crear la partida."), lo
+  que apunta a que falta `VITE_SERVER_URL` en Vercel. La red de la sesión no llega a Render ni al
+  JS del sitio desde la terminal: los pasos 1, 3 y 4 esperan a Mariano.
 
-### T03 — `?seat` también en correspondencia
-Rol: cliente. **Estado:** hecha en el PR del equipo, esperando merge. Permite jugar los dos lados
-de una partida en un solo navegador, para probar en el sitio (T06). Test:
-`src/hooks/useAsyncGame.test.ts`.
+### T3 — Una partida completa hasta la victoria, en los dos modos
+- **Rol:** motor.
+- **Por qué:** la carrera nuclear es la única forma de ganar y, igual que misiones, espionaje y
+  tratados, no se probó en una partida real desde PR #3. Un test que juega una partida entera por
+  comandos dice si el juego se puede terminar, sin abrir el navegador. Con una semilla fija sirve
+  además de resultado de referencia (estándar, regla 4).
+- **Qué:** en `shared/src/engine/partida.test.ts`, con semilla fija y 2 jugadores, armar el estado
+  necesario y llevar una partida por comandos (`shared/src/engine/commands.ts`) por: producción,
+  ataque y batalla, una misión, una red de espionaje y un espionaje, un tratado propuesto y
+  aceptado, diseño nuclear, extracción de mineral, silo, combustible, despliegue y victoria
+  (`SET_ENDGAME_CHOICE`). Una vez con `pace: 'live'` y otra con `pace: 'async'` (en async, con
+  combate comprometido y dejando vencer al menos un plazo). Comprobar también que la vista de
+  cada jugador (`engine/view.ts`) no muestra lo privado del otro en ningún paso. Si algo no se
+  puede completar, es un error: arreglarlo si contradice el manual del juego (texto en
+  `src/components/shared/modals/RulesModal.tsx`), o pararse y reportarlo si la duda es de reglas.
+- **Terminada cuando:** el test pasa en los dos modos y llega a un ganador; cada arreglo está
+  explicado en el PR con la línea del manual que respeta.
+- **Estado:** pendiente
 
-### T04 — los tests corren solos en cada PR
-Rol: servidor. **Estado:** hecha en el PR del equipo, esperando merge
-(`.github/workflows/tests.yml`: tests, `build`, `build:vercel`).
+### T4 — Avisos que quedan en pantalla después de una batalla
+- **Rol:** cliente.
+- **Por qué:** la sesión del 2026-11-26 vio avisos que no se van al terminar una batalla. Molesta
+  en los dos modos y tapa el mapa.
+- **Qué:** reproducirlo en local (`npm run server`, `npm run api`, `npm run dev`; dos pestañas con
+  `?seat=1` y `?seat=2`), en En vivo y en Correspondencia, atacando hasta terminar una batalla.
+  Mirar `src/components/game/Announcements.tsx`, `src/ui/ToastHost.tsx`, `CommittedBattle.tsx`,
+  `BattleReportView.tsx` y `dismissNotification` en `src/context/GameContext.tsx`. Arreglar para
+  que cada aviso se cierre solo o con un botón, y que uno cerrado no vuelva al recibir la vista
+  siguiente. Si la causa está en lo que manda el servidor, pararse y reportarlo (es del motor).
+- **Terminada cuando:** capturas antes y después en el PR, de los dos modos; ningún error nuevo de
+  ESLint en los archivos tocados.
+- **Estado:** PR #9, en parte. La causa de "OFENSIVA EN CURSO" estaba en el motor: el aviso al
+  defensor quedaba en la lista después de resolverse la batalla. Ahora se borra al cerrarla (a
+  mano, por defensa automática o por turno vencido), con test. Faltan las capturas y revisar el
+  modo En vivo en el navegador (no hay navegador local en la nube: se prueba publicado, T5).
 
-### T05 — conectar el servidor en vivo
-Rol: servidor. **Estado:** bloqueada (espera a Mariano: es un paso en Render y en Vercel).
-Pasos (también en el `README.md`, "Deploy"):
-1. Render: si ya existe el servicio `atomo-server`, copiar su dirección (algo como
-   `atomo-server.onrender.com`). Si no existe: New → Blueprint, elegir este repo (rama `main`).
-2. Vercel → proyecto del juego → Settings → Environment Variables: `VITE_SERVER_URL` = esa
-   dirección, sin `https://`. Aplicarla a Production y Preview.
-3. Volver a desplegar en Vercel (la variable se incrusta al compilar).
-**Terminada cuando:** en el sitio se crea una partida "En vivo" y un segundo jugador se une.
+### T5 — Prueba a mano de los dos modos
+- **Rol:** producto, con Mariano.
+- **Depende de:** T2 (que los dos modos respondan). Mejor después de T3 y T4.
+- **Por qué:** los tests no ven todo; Mariano quiere probar el juego en su forma estable.
+- **Qué:** con la lista `docs/PRUEBA.md`, una partida de cada modo en la versión publicada (o en la
+  vista previa del PR, si hay uno abierto que la cambie). La juega Mariano, solo con dos
+  navegadores o con alguien más. Si la red de la sesión llega a los sitios, producto puede hacer
+  antes una pasada propia con dos pestañas. Cada cosa que falle es una tarea nueva arriba de T6.
+- **Terminada cuando:** cada línea de `docs/PRUEBA.md` tiene "anda" o un número de tarea.
+- **Estado:** pendiente
 
-### T06 — correspondencia completa en el sitio, con plazos vencidos
-Rol: producto (prueba). Depende de T03 en `main`. Partida de prueba con plazo de 10 minutos,
-dos asientos (`?seat=1` y `?seat=2`): preturno, ataque, defensa a mano; después dejar vencer un
-turno y una defensa y comprobar que la partida avanza sola y que el aviso de T01 desaparece.
-**Terminada cuando:** cada paso queda anotado con lo que se vio. La partida de prueba no se borra
-sin el sí de Mariano.
+### T6 — Versión estable
+- **Rol:** producto.
+- **Depende de:** T1 a T5, y las tareas nuevas que hayan salido de ellas.
+- **Qué:** cuando la lista de `docs/PRUEBA.md` pasa entera en los dos modos, proponerle a Mariano
+  marcar la versión: una etiqueta `v1.0` en `main` (la crea Mariano o producto con su OK) y una
+  línea en `README.md` que diga qué incluye. Desde ahí, las funciones nuevas que pida Mariano
+  entran a esta lista.
+- **Terminada cuando:** Mariano dijo que sí y la etiqueta existe.
+- **Estado:** pendiente
 
-### T07 — en vivo completo en el sitio
-Rol: producto (prueba). Depende de T05. Dos asientos, del lobby al fin de una ronda con una
-batalla; probar también recargar la página en medio de la batalla (reconexión).
+### T7 — Limpiar los errores de ESLint
+- **Rol:** cliente.
+- **Por qué:** 61 errores heredados (2026-12-15); varios de `react-hooks` pueden ser fallas reales
+  (avisos o estados que no se actualizan). Con la lista limpia, T1 puede sumar ESLint al chequeo.
+- **Qué:** arreglar los errores de `src/` sin cambiar lo que se ve; los que sean de otra carpeta se
+  reportan a su rol. Si arreglar uno cambia el comportamiento, se describe en el PR. Al final,
+  pedirle a servidor (vía producto) que sume `npx eslint .` al chequeo de T1.
+- **Terminada cuando:** `npx eslint .` sin errores, `npm test` y `npm run build` verdes, y una
+  partida de prueba local en los dos modos sin cambios visibles.
+- **Estado:** pendiente
 
-### T08 — no perder el asiento en partidas largas
-Rol: cliente y servidor. Hoy cada jugador tiene un nombre y un **enlace personal** (una clave
-secreta) que abre su asiento en cualquier dispositivo, sin email ni contraseña. Falta: avisar
-con más fuerza que hay que guardar ese enlace, y que el anfitrión pueda volver a generar el
-enlace de un jugador que lo perdió. Ver P01.
+### T8 — Avisar al jugador de Correspondencia cuando le toca
+- **Rol:** producto primero (propuesta), después servidor y cliente.
+- **Por qué:** en Correspondencia los plazos sólo se aplican cuando alguien abre la partida, y
+  nadie se entera de que le toca. Sin aviso, una partida real se queda quieta. La sesión del
+  2026-11-26 lo sugirió.
+- **Qué:** primero una propuesta de una página para Mariano, con dos o tres opciones y lo que
+  cuesta cada una en mantenimiento y dinero (por ejemplo: mail con un proveedor con plan gratis,
+  avisos del navegador, una tarea programada de Vercel que aplique plazos vencidos). Se decide con
+  Mariano y queda en `docs/DECISIONES.md`. Después, la tarea se parte por rol. Las cuentas o
+  claves de un proveedor las crea Mariano.
+- **Terminada cuando:** el jugador al que le toca recibe el aviso en una partida de prueba
+  publicada.
+- **Estado:** pendiente (espera la decisión de Mariano)
 
-### T09 — las partidas guardadas sobreviven a las actualizaciones
-Rol: servidor y motor. Estándar de diseño, regla 13. Las partidas por correspondencia guardan el
-estado completo del motor; un cambio de formato podría romper las que están en curso. Agregar
-una versión al registro guardado y un test que abra una partida guardada con la versión
-anterior.
+### T9 — El contrato de la API escrito y probado
+- **Rol:** servidor.
+- **Por qué:** estándar de diseño, regla 3. El protocolo en vivo está en el README y las rutas
+  `/api` en el comentario de `server/src/async/http.ts`, pero ningún test compara la lista con el
+  código.
+- **Qué:** `docs/API.md` con los mensajes en vivo y las rutas `/api` (entrada, salida y errores),
+  y un test en `server/` que falle si una ruta o un mensaje del código no está en la lista o al
+  revés. El README apunta a `docs/API.md` en lugar de repetir la tabla.
+- **Terminada cuando:** el test pasa, y agregar una ruta de mentira sin documentarla lo pone en
+  rojo.
+- **Estado:** pendiente
 
-### T10 — la lista de rutas de la API, con test
-Rol: servidor. Estándar, regla 3: un test que falle si las rutas de `http.ts` y la tabla del
-`README.md` no coinciden.
+### T10 — Mensaje claro cuando En vivo no tiene servidor
+- **Rol:** cliente. Salió de T2.
+- **Por qué:** sin `VITE_SERVER_URL`, el sitio publicado intentaba conectarse a la computadora del
+  propio jugador y mostraba "Error al crear la partida.", que no dice nada.
+- **Qué:** `src/hooks/liveServer.ts` decide la dirección; si falta, el lobby dice que En vivo
+  todavía no está conectado y sugiere Correspondencia; si el servidor no responde, explica que
+  puede estar despertando.
+- **Terminada cuando:** tests en `src/hooks/liveServer.test.ts` y el mensaje visto en el sitio.
+- **Estado:** PR #9. Falta verlo en el sitio después del merge.
 
-### T11 — resultados de referencia del motor
-Rol: motor. Estándar, regla 4: una partida con semilla fija, jugada con comandos fijos, cuyo
-resultado guardado se compara en un test.
-
-### T12 — lint al día
-Rol: cliente (y motor para `shared/`). `npm run lint` tiene 63 errores viejos. Al llegar a cero,
-sumarlo a GitHub Actions.
-
-## Ideas (no se hacen sin pedido de Mariano)
-
-- Avisar a cada jugador cuando le toca, por email **opcional** (Mariano, 2026-12-15: el email
-  queda opcional, no se le pide a los jugadores por ahora) o con notificaciones del navegador.
-- Cuentas con nombre de usuario para ver todas tus partidas desde cualquier dispositivo (P01).
-- Que los avisos de correspondencia muestren un resumen de "qué pasó desde tu última visita".
+### T11 — `?seat` también en Correspondencia
+- **Rol:** cliente. Salió de T5.
+- **Por qué:** para probar una partida por Correspondencia en el sitio hace falta jugar los dos
+  lados, y en un mismo navegador los dos asientos se pisaban.
+- **Qué:** `?seat=X` separa el almacenamiento de cada pestaña, como en En vivo. Sin `?seat` las
+  claves no cambian.
+- **Terminada cuando:** test en `src/hooks/useAsyncGame.test.ts` y una partida de prueba en el
+  sitio con dos pestañas.
+- **Estado:** PR #9.

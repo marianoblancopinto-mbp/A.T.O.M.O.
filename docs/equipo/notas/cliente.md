@@ -1,14 +1,15 @@
 # Notas — cliente
 
 ## Estado actual
-- Sin tareas en curso.
+- T10 y T11 en PR #9: sin trabajo en curso.
 
 ## A tener en cuenta
-- Para probar varios jugadores en un navegador: `?seat=1`, `?seat=2` en cada pestaña. Sirve en
-  los dos modos desde T03.
-- Sin `VITE_SERVER_URL`, el sitio publicado muestra que el modo en vivo no está conectado (T02).
-- No hay navegador local en la nube para probar la pantalla: se prueba en el sitio publicado con
-  el navegador remoto, después del merge y el deploy.
+- `npx eslint .` da 61 errores heredados (2026-12-15), varios de `react-hooks`. No se suman
+  errores nuevos; limpiarlos es T7.
+- Para probar con varios jugadores en un navegador: pestañas con `?seat=1`, `?seat=2`.
+- `?seat` sirve en los dos modos desde T11.
+- En la nube no hay navegador local: la pantalla se prueba en el sitio con el navegador remoto.
 
 ## Bitácora
-- 2026-12-15 — claude/project-thread-fifihu — T02 (mensaje del modo en vivo) y T03 (`?seat` en correspondencia).
+- 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
+- 2026-12-15 — claude/project-thread-fifihu — T10 (mensaje de En vivo sin servidor) y T11 (`?seat` en Correspondencia), PR #9.

@@ -1,6 +1,6 @@
 # Corre en cada PR y en cada push a main. El tilde verde del PR es la señal de
 # que nada se rompió (estándar de diseño, regla 7).
-name: tests
+name: verificar
 
 on:
   pull_request:
@@ -17,9 +17,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Tipos
+        run: npx tsc -b
       - name: Tests (motor, API de correspondencia, cliente)
         run: npm test
-      - name: Tipos y build del cliente
+      - name: Build del cliente
         run: npm run build
       - name: Build de Vercel (cliente + función de la API)
         run: npm run build:vercel
