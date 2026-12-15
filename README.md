@@ -2,6 +2,13 @@
 
 Juego de estrategia por turnos en línea, multijugador (2 a 8 jugadores), sobre un mapa mundial: conquista, economía de materias primas y una carrera nuclear como única condición de victoria.
 
+## Equipo y documentos
+
+El proyecto lo trabaja un equipo de roles de Claude Code: `docs/equipo/EQUIPO.md` (quién toca qué),
+`docs/TAREAS.md` (qué sigue), `docs/DECISIONES.md` (qué se decidió y por qué) y
+`docs/PRUEBA.md` (la prueba a mano de los dos modos). El estándar de diseño común está en
+`docs/equipo/ESTANDAR-DISENO.md`.
+
 ## Estructura
 
 | Carpeta | Qué contiene |
