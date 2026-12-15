@@ -86,7 +86,10 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Estado:** en curso. 2026-12-15: `/api/health` responde `postgres`, conexión `ok`. En el
   sitio publicado, crear una partida En vivo falla al instante ("Error al crear la partida."), lo
   que apunta a que falta `VITE_SERVER_URL` en Vercel. La red de la sesión no llega a Render ni al
-  JS del sitio desde la terminal: los pasos 1, 3 y 4 esperan a Mariano.
+  JS del sitio desde la terminal: los pasos 1, 3 y 4 esperan a Mariano. Después del PR #9 el sitio
+  lo confirma: "El modo en vivo todavía no está disponible en este sitio: falta conectar su
+  servidor." Correspondencia publicada anda: partida `c3h5m275a` (2026-12-15), el preturno y un
+  turno vencieron solos y la partida siguió.
 
 ### T3 — Una partida completa hasta la victoria, en los dos modos
 - **Rol:** motor.
