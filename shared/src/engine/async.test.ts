@@ -106,6 +106,24 @@ describe('correspondencia: combate comprometido', () => {
         expect(s.battleReports.at(-1)!.autoDefense).toBe(true);
     });
 
+    it('el aviso "OFENSIVA EN CURSO" desaparece cuando la batalla termina', () => {
+        const enCurso = (st: GameState, who: string) => projectFor(st, who).notifications.some(n => n.title === 'OFENSIVA EN CURSO');
+        // Defensa a mano.
+        let s = toAction(newGame());
+        const attacker = cur(s), defender = other(s);
+        s = run(s, attacker, { type: 'ATTACK', ...anAttack(s) });
+        s = run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.attackerHand.slice(0, 3).map(c => c.id) });
+        expect(enCurso(s, defender)).toBe(true);
+        expect(enCurso(s, attacker)).toBe(false);
+        const resolved = run(s, defender, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.defenderHand.slice(0, 3).map(c => c.id) });
+        expect(enCurso(resolved, defender)).toBe(false);
+        // Defensa automática por plazo vencido.
+        const auto = applyDeadlines(s, T0 + 61 * MIN, seededRandom(2));
+        expect(auto.battleState).toBeNull();
+        expect(enCurso(auto, defender)).toBe(false);
+        expect(projectFor(auto, defender).notifications.some(n => n.title === 'DEFENSA AUTOMÁTICA')).toBe(true);
+    });
+
     it('contra un país neutral la batalla se resuelve al comprometer', () => {
         let s = toAction(newGame());
         const attacker = cur(s);

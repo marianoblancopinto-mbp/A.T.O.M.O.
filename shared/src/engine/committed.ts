@@ -61,6 +61,16 @@ export function autoDefense(b: BattleState): Card[] {
     return best;
 }
 
+/**
+ * Borra los avisos que sólo valían mientras había una batalla abierta. Sin
+ * esto, "OFENSIVA EN CURSO" seguía en pantalla después del informe.
+ */
+export function clearBattleNotices(state: GameState): GameState {
+    if (!state.notifications.some(n => n.whileBattle)) return state;
+    const notifications = state.notifications.filter(n => !n.whileBattle);
+    return { ...state, notifications };
+}
+
 /** Resuelve las 3 rondas, aplica la conquista y deja un informe. Cierra la batalla. */
 export function resolveCommitted(state: GameState, defense: Card[], autoDefended: boolean, now: number, random: Random): GameState {
     const b = state.battleState!;
@@ -86,7 +96,7 @@ export function resolveCommitted(state: GameState, defense: Card[], autoDefended
     };
 
     let next: GameState = {
-        ...state,
+        ...clearBattleNotices(state),
         battleState: null,
         battleReports: [...state.battleReports, report].slice(-MAX_REPORTS),
     };
@@ -138,6 +148,7 @@ export function commitBattle(state: GameState, actorId: unknown, cardIds: unknow
             message: `${b.attacker.name} ataca ${regionTitle(b.targetRegionId)} desde ${regionTitle(b.attackSourceId)}. Organizá la defensa.`,
             color: '#ff4444',
             targetPlayerId: b.defender.id,
+            whileBattle: true,
         }));
     }
 

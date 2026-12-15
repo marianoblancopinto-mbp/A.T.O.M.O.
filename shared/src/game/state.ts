@@ -33,6 +33,11 @@ export interface MissionNotification {
     /** Si está definido, la notificación es PRIVADA: sólo la recibe ese jugador. */
     targetPlayerId?: string | number | null;
     missionId?: string;
+    /**
+     * Aviso de una batalla en curso (p. ej. "OFENSIVA EN CURSO"). Deja de tener
+     * sentido cuando la batalla termina, así que el motor lo borra al cerrarla.
+     */
+    whileBattle?: boolean;
 }
 
 export interface GameSettings {
