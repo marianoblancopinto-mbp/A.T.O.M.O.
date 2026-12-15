@@ -44,6 +44,8 @@ tener una versión terminada del juego. Orden, de lo más chico y barato a lo m�
 
 10. **T10** (cliente): mensaje claro cuando En vivo no tiene servidor. PR #9.
 11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
+12. **T12** (cliente y servidor): países del mapa elegibles con teclado, y una ronda completa de
+    Correspondencia probada contra el servicio.
 
 Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
 tarea nueva (T10, T11…), con el mismo formato.
@@ -188,7 +190,7 @@ tarea nueva (T10, T11…), con el mismo formato.
   todavía no está conectado y sugiere Correspondencia; si el servidor no responde, explica que
   puede estar despertando.
 - **Terminada cuando:** tests en `src/hooks/liveServer.test.ts` y el mensaje visto en el sitio.
-- **Estado:** PR #9. Falta verlo en el sitio después del merge.
+- **Estado:** terminada. PR #9; el mensaje se ve en el sitio publicado (2026-12-15).
 
 ### T11 — `?seat` también en Correspondencia
 - **Rol:** cliente. Salió de T5.
@@ -198,4 +200,17 @@ tarea nueva (T10, T11…), con el mismo formato.
   claves no cambian.
 - **Terminada cuando:** test en `src/hooks/useAsyncGame.test.ts` y una partida de prueba en el
   sitio con dos pestañas.
-- **Estado:** PR #9.
+- **Estado:** terminada. PR #9; partida de prueba `c3h5m275a` en el sitio con `?seat=1` y
+  `?seat=2` (2026-12-15).
+
+### T12 — Países del mapa elegibles con teclado, y una ronda completa probada en el servicio
+- **Rol:** cliente (mapa) y servidor (test). Salió de T5.
+- **Por qué:** en la pasada por el sitio, el navegador de pruebas no podía elegir un país: en el
+  mapa los países no tenían nombre ni se podían alcanzar con el teclado, así que tampoco un lector
+  de pantalla. Sin eso no se puede probar un ataque en el sitio de forma automática.
+- **Qué:** en `src/components/game/MapRender.tsx` cada país es un botón con su nombre, que se
+  elige con clic, Enter o espacio. En `server/src/async/service.test.ts`, una ronda completa por
+  el servicio (memoria y Postgres): ataque, defensa a mano (el aviso "OFENSIVA EN CURSO" se va),
+  defensa vencida (defiende el sistema) y turno vencido (pasa al otro).
+- **Terminada cuando:** el test pasa, y en el sitio se juega un ataque eligiendo el país.
+- **Estado:** en un PR. Falta el ataque en el sitio después del merge.

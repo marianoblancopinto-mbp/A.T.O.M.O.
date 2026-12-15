@@ -34,6 +34,8 @@ export const MapRender: React.FC<MapRenderProps> = ({ selectedRegionId, onRegion
                 display: 'block'
             }}
             preserveAspectRatio="xMidYMid meet"
+            role="group"
+            aria-label="Mapa mundial"
         >
             {/* Tactical Grid Pattern */}
             <defs>
@@ -144,6 +146,16 @@ export const MapRender: React.FC<MapRenderProps> = ({ selectedRegionId, onRegion
                         pointerEvents: spectator ? 'none' : 'auto'
                     } as React.CSSProperties,
                     onClick: spectator ? undefined : () => onRegionClick(region.id),
+                    // Accesible por teclado y lector de pantalla (y por pruebas automáticas): cada país es un botón con su nombre.
+                    ...(spectator ? {} : {
+                        role: 'button',
+                        tabIndex: 0,
+                        'aria-label': region.title,
+                        'aria-pressed': isSelected,
+                        onKeyDown: (e: React.KeyboardEvent<SVGElement>) => {
+                            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRegionClick(region.id); }
+                        },
+                    }),
                     onMouseEnter: (e: React.MouseEvent<SVGElement>) => {
                         if (selectedRegionId !== region.id) {
                             e.currentTarget.style.opacity = '0.8';

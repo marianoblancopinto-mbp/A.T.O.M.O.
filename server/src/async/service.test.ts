@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { AsyncGameService, ApiError, type Clock } from './service';
 import { MemoryStore, PostgresStore, type GameStore } from './store';
 import { handleApi } from './http';
+import { validAttackSources, type GameState } from '@atomo/shared';
 
 const T0 = Date.UTC(2026, 0, 1);
 function clock(start = T0): Clock & { advance(ms: number): void } {
@@ -71,6 +72,59 @@ for (const [name, makeStore] of [
             expect((v.state as any).roundPhase).toBe('ACTION');
             const again = await svc.get(id, ana);
             expect(again.version).toBe(v.version);
+        });
+
+        it('una ronda completa: ataque, defensa a mano, defensa y turno vencidos', async () => {
+            const MIN = 60_000;
+            const c = clock();
+            const { svc, id, ana, beto } = await lobby(makeStore(), c);
+            await svc.start(id, ana);
+            await svc.command(id, ana, { type: 'SET_PRODUCTION_READY', ready: true });
+            await svc.command(id, beto, { type: 'SET_PRODUCTION_READY', ready: true });
+            const st = async (t: string) => (await svc.get(id, t)).state as GameState;
+            let s = await st(ana);
+            const me = String(s.players[s.currentPlayerIndex].id);
+            const [atk, def] = (await svc.get(id, ana)).you.playerId === me ? [ana, beto] : [beto, ana];
+            const enCurso = async (t: string) => (await st(t)).notifications.some(n => n.title === 'OFENSIVA EN CURSO');
+            const attack = async () => {
+                s = await st(atk);
+                for (const target of Object.keys(s.owners)) {
+                    if (String(s.owners[target]) === me || s.owners[target] == null) continue;
+                    const src = validAttackSources(s, me, target);
+                    if (!src.length) continue;
+                    await svc.command(id, atk, { type: 'ATTACK', sourceId: src[0], targetId: target });
+                    const hand = (await st(atk)).battleState!.attackerHand;
+                    await svc.command(id, atk, { type: 'BATTLE_COMMIT', cardIds: hand.slice(0, 3).map(x => x.id) });
+                    return;
+                }
+                throw new Error('sin ataques');
+            };
+
+            // Defensa a mano: el aviso aparece para el defensor y se va al resolver.
+            await attack();
+            expect((await st(def)).battleState!.phase).toBe('DEFENDER_COMMIT');
+            expect(await enCurso(def)).toBe(true);
+            const reports = (await st(def)).battleReports.length;
+            const dHand = (await st(def)).battleState!.defenderHand;
+            await svc.command(id, def, { type: 'BATTLE_COMMIT', cardIds: dHand.slice(0, 3).map(x => x.id) });
+            s = await st(def);
+            expect(s.battleState).toBeNull();
+            expect(s.battleReports.length).toBe(reports + 1);
+            expect(await enCurso(def)).toBe(false);
+
+            // Defensa vencida: el sistema defiende solo al pasar el plazo.
+            await attack();
+            expect(await enCurso(def)).toBe(true);
+            c.advance(61 * MIN);
+            s = await st(def);
+            expect(s.battleState).toBeNull();
+            expect(s.battleReports.at(-1)!.autoDefense).toBe(true);
+            expect(await enCurso(def)).toBe(false);
+
+            // Turno vencido: pasa al otro jugador sin que nadie toque nada.
+            c.advance(61 * MIN);
+            s = await st(atk);
+            expect(String(s.players[s.currentPlayerIndex].id)).not.toBe(me);
         });
 
         it('dos jugadas simultáneas no se pisan', async () => {
