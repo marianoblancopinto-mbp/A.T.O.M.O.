@@ -67,7 +67,7 @@ npm run api
 
 Vite redirige `/api` a `localhost:3001`.
 
-Para probar con varios jugadores en el mismo navegador, abrí cada pestaña con `?seat=1`, `?seat=2`, etc. El parámetro sólo separa el almacenamiento local de cada pestaña; no da ningún privilegio.
+Para probar con varios jugadores en el mismo navegador, abrí cada pestaña con `?seat=1`, `?seat=2`, etc. Sirve en los dos modos (en vivo y correspondencia). El parámetro sólo separa el almacenamiento local de cada pestaña; no da ningún privilegio.
 
 La ruta `/map` abre una pantalla de mapa en modo espectador, que recibe únicamente la vista pública.
 

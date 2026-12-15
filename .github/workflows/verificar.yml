@@ -1,0 +1,27 @@
+# Corre en cada PR y en cada push a main. El tilde verde del PR es la señal de
+# que nada se rompió (estándar de diseño, regla 7).
+name: verificar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc -b
+      - name: Tests (motor, API de correspondencia, cliente)
+        run: npm test
+      - name: Build del cliente
+        run: npm run build
+      - name: Build de Vercel (cliente + función de la API)
+        run: npm run build:vercel

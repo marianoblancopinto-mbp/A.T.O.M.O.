@@ -30,3 +30,9 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
 - **D8 (2026-12-15, Iris).** Equipo de roles: producto (lead), motor, servidor y cliente, todos
   activos (`docs/equipo/EQUIPO.md`). Sigue el estándar de diseño común
   (`docs/equipo/ESTANDAR-DISENO.md`). Foco pedido por Mariano: los dos modos andando y estables.
+- **D9 (2026-12-15, Mariano).** Sobre T8: el email para avisar el turno queda **opcional**; por
+  ahora no se le pide a los jugadores. Preguntó además si conviene que cada jugador tenga un nombre
+  de usuario para reconocerlo en partidas largas. Hoy cada jugador ya tiene un nombre y un enlace
+  personal secreto que abre su asiento en cualquier dispositivo, sin email ni contraseña. Propuesta
+  de producto (sin decidir): mantener eso, sumar que el anfitrión pueda generar un enlace nuevo para
+  quien lo pierda, y dejar cuentas con usuario para cuando los jugadores lo pidan.

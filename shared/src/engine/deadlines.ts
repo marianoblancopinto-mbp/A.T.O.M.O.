@@ -17,7 +17,7 @@
 import type { GameState } from '../game/state';
 import { advanceTurn } from './turn';
 import { expireTurnBonuses } from './actions';
-import { autoDefense, resolveCommitted } from './committed';
+import { autoDefense, resolveCommitted, clearBattleNotices } from './committed';
 import { notify, currentPlayer, regionTitle } from './helpers';
 import type { Random } from './rng';
 
@@ -74,7 +74,7 @@ export function applyDeadlines(state: GameState, now: number, random: Random): G
             s = resolveCommitted(s, autoDefense(b), true, at, random);
         } else {
             const p = currentPlayer(s);
-            const cancelled = s.battleState ? { ...s, battleState: null } : s;
+            const cancelled = s.battleState ? { ...clearBattleNotices(s), battleState: null } : s;
             s = advanceTurn(cancelled, random);
             if (p) s = { ...s, players: expireTurnBonuses(s, p.id).players };
             s = notify(s, { type: 'NEUTRALIZED', title: 'TURNO VENCIDO', message: `${p?.name ?? 'Un comandante'} no actuó a tiempo y su turno terminó.`, color: '#ffcc00' });

@@ -42,6 +42,9 @@ tener una versión terminada del juego. Orden, de lo más chico y barato a lo m�
    decisión de Mariano.
 9. **T9** (servidor): el contrato de la API escrito y probado (estándar, regla 3).
 
+10. **T10** (cliente): mensaje claro cuando En vivo no tiene servidor. PR #9.
+11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
+
 Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
 tarea nueva (T10, T11…), con el mismo formato.
 
@@ -57,7 +60,7 @@ tarea nueva (T10, T11…), con el mismo formato.
   tests.
 - **Terminada cuando:** el PR de esta tarea muestra el chequeo en verde; un test roto a propósito
   en una rama aparte lo pone en rojo (link en el PR, y esa rama se borra después).
-- **Estado:** pendiente
+- **Estado:** PR #9 (`.github/workflows/verificar.yml`, en verde en el PR). Falta la prueba con un test roto a propósito.
 
 ### T2 — Los dos modos publicados responden
 - **Rol:** servidor (sólo lectura; no cambia código salvo que encuentre un error del repo).
@@ -78,7 +81,10 @@ tarea nueva (T10, T11…), con el mismo formato.
   dice, para cada punto, qué respondió; y si falta algo de configuración, qué tiene que hacer
   Mariano y dónde, en pasos simples (por ejemplo: agregar `VITE_SERVER_URL` en Vercel y volver a
   publicar; apagar los proyectos de Vercel o Netlify que no se usan).
-- **Estado:** pendiente
+- **Estado:** en curso. 2026-12-15: `/api/health` responde `postgres`, conexión `ok`. En el
+  sitio publicado, crear una partida En vivo falla al instante ("Error al crear la partida."), lo
+  que apunta a que falta `VITE_SERVER_URL` en Vercel. La red de la sesión no llega a Render ni al
+  JS del sitio desde la terminal: los pasos 1, 3 y 4 esperan a Mariano.
 
 ### T3 — Una partida completa hasta la victoria, en los dos modos
 - **Rol:** motor.
@@ -111,7 +117,10 @@ tarea nueva (T10, T11…), con el mismo formato.
   siguiente. Si la causa está en lo que manda el servidor, pararse y reportarlo (es del motor).
 - **Terminada cuando:** capturas antes y después en el PR, de los dos modos; ningún error nuevo de
   ESLint en los archivos tocados.
-- **Estado:** pendiente
+- **Estado:** PR #9, en parte. La causa de "OFENSIVA EN CURSO" estaba en el motor: el aviso al
+  defensor quedaba en la lista después de resolverse la batalla. Ahora se borra al cerrarla (a
+  mano, por defensa automática o por turno vencido), con test. Faltan las capturas y revisar el
+  modo En vivo en el navegador (no hay navegador local en la nube: se prueba publicado, T5).
 
 ### T5 — Prueba a mano de los dos modos
 - **Rol:** producto, con Mariano.
@@ -170,3 +179,23 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Terminada cuando:** el test pasa, y agregar una ruta de mentira sin documentarla lo pone en
   rojo.
 - **Estado:** pendiente
+
+### T10 — Mensaje claro cuando En vivo no tiene servidor
+- **Rol:** cliente. Salió de T2.
+- **Por qué:** sin `VITE_SERVER_URL`, el sitio publicado intentaba conectarse a la computadora del
+  propio jugador y mostraba "Error al crear la partida.", que no dice nada.
+- **Qué:** `src/hooks/liveServer.ts` decide la dirección; si falta, el lobby dice que En vivo
+  todavía no está conectado y sugiere Correspondencia; si el servidor no responde, explica que
+  puede estar despertando.
+- **Terminada cuando:** tests en `src/hooks/liveServer.test.ts` y el mensaje visto en el sitio.
+- **Estado:** PR #9. Falta verlo en el sitio después del merge.
+
+### T11 — `?seat` también en Correspondencia
+- **Rol:** cliente. Salió de T5.
+- **Por qué:** para probar una partida por Correspondencia en el sitio hace falta jugar los dos
+  lados, y en un mismo navegador los dos asientos se pisaban.
+- **Qué:** `?seat=X` separa el almacenamiento de cada pestaña, como en En vivo. Sin `?seat` las
+  claves no cambian.
+- **Terminada cuando:** test en `src/hooks/useAsyncGame.test.ts` y una partida de prueba en el
+  sitio con dos pestañas.
+- **Estado:** PR #9.
