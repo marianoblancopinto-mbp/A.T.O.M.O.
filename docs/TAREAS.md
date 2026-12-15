@@ -46,6 +46,7 @@ tener una versión terminada del juego. Orden, de lo más chico y barato a lo m�
 11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
 12. **T12** (cliente y servidor): países del mapa elegibles con teclado, y una ronda completa de
     Correspondencia probada contra el servicio.
+13. **T13** (producto, con Mariano): dos dudas de reglas que encontró T3.
 
 Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
 tarea nueva (T10, T11…), con el mismo formato.
@@ -111,7 +112,8 @@ tarea nueva (T10, T11…), con el mismo formato.
   `src/components/shared/modals/RulesModal.tsx`), o pararse y reportarlo si la duda es de reglas.
 - **Terminada cuando:** el test pasa en los dos modos y llega a un ganador; cada arreglo está
   explicado en el PR con la línea del manual que respeta.
-- **Estado:** pendiente
+- **Estado:** en un PR (rama `claude/modest-thompson-7xuqgk`). El test llega a la victoria en los
+  dos modos sin arreglar nada del motor. Salieron dos dudas de reglas para Mariano: T13.
 
 ### T4 — Avisos que quedan en pantalla después de una batalla
 - **Rol:** cliente.
@@ -220,3 +222,15 @@ tarea nueva (T10, T11…), con el mismo formato.
   defensa vencida (defiende el sistema) y turno vencido (pasa al otro).
 - **Terminada cuando:** el test pasa, y en el sitio se juega un ataque eligiendo el país.
 - **Estado:** en un PR. Falta el ataque en el sitio después del merge.
+
+### T13 — Dos dudas de reglas que encontró T3
+- **Rol:** producto (decide Mariano); después motor.
+- **Por qué:** el motor y el manual del juego (`RulesModal.tsx`) no dicen lo mismo en dos puntos.
+- **Qué:**
+  1. El aviso "DISEÑO COMPLETADO" es público y dice en qué país está el diseño, pero el manual
+     trata los diseños como algo a descubrir (`RulesModal.tsx:512-513`). ¿Se oculta el país?
+  2. El manual dice que la red de espionaje va en "uno de tus países", cada país una sola vez y
+     hasta 4 por jugador (`RulesModal.tsx:530-532`); el motor sólo acepta 4 sedes fijas y no
+     controla repetición ni máximo. ¿Se ajusta el motor al manual o el manual al motor?
+- **Terminada cuando:** Mariano decidió (queda en `DECISIONES.md`) y motor lo aplicó con test.
+- **Estado:** pendiente (espera a Mariano)
