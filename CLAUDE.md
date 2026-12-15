@@ -32,8 +32,9 @@ servidor y cliente. Toda sesión nueva, antes de tocar nada:
 - **Estándar de diseño común:** `docs/equipo/ESTANDAR-DISENO.md` vale para todos los proyectos y toda
   sesión lo sigue. Lo mantiene Iris: no se edita desde acá; los cambios se le piden con un issue
   `solicitud`, y la copia se mantiene idéntica a la de `taller`.
-- Nadie commitea en `main`: rama + PR por tarea; el merge es de Mariano. Lo que llega a `main` se
-  publica solo (Vercel y Render).
+- Nadie commitea en `main`: rama + PR por tarea. Desde D10 el lead (producto) mergea sus PRs cuando
+  todos los chequeos pasan, sin pedirle permiso a Mariano, y le cuenta qué mergeó. Lo que llega a
+  `main` se publica solo (Vercel y Render). Vercel, Render y la base siguen siendo de Mariano.
 - El servidor es la única autoridad: las reglas viven en `shared/` (el motor), nunca en la
   pantalla.
 - Regla de Mariano (2026-12-14): *"let's not waste time on windows/linux cross compatibility at

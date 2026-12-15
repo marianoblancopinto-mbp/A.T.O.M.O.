@@ -36,3 +36,7 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   personal secreto que abre su asiento en cualquier dispositivo, sin email ni contraseña. Propuesta
   de producto (sin decidir): mantener eso, sumar que el anfitrión pueda generar un enlace nuevo para
   quien lo pierda, y dejar cuentas con usuario para cuando los jugadores lo pidan.
+- **D10 (2026-12-15, Mariano).** A la pregunta de si el lead puede mergear sus PRs solo, una vez que
+  pasan los chequeos: *"Yes, from now on"*. El lead mergea sin pedir permiso, con una rama y un PR
+  por arreglo, y le cuenta a Mariano qué mergeó. Lo que está fuera del repo (Vercel, Render, la
+  base de datos) sigue necesitando su palabra. El estándar común (regla 7) no se toca desde acá.
