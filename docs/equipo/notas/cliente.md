@@ -1,7 +1,7 @@
 # Notas — cliente
 
 ## Estado actual
-- T10 y T11 en PR #9: sin trabajo en curso.
+- T10 y T11 terminadas (PR #9, vistas en el sitio). T12 (mapa con teclado) en un PR.
 
 ## A tener en cuenta
 - `npx eslint .` da 61 errores heredados (2026-12-15), varios de `react-hooks`. No se suman
@@ -9,7 +9,9 @@
 - Para probar con varios jugadores en un navegador: pestañas con `?seat=1`, `?seat=2`.
 - `?seat` sirve en los dos modos desde T11.
 - En la nube no hay navegador local: la pantalla se prueba en el sitio con el navegador remoto.
+- El navegador remoto elige elementos por su nombre accesible: lo que no tiene nombre ni rol no se puede tocar. Desde T12 cada país del mapa es un botón con su nombre.
 
 ## Bitácora
 - 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
 - 2026-12-15 — claude/project-thread-fifihu — T10 (mensaje de En vivo sin servidor) y T11 (`?seat` en Correspondencia), PR #9.
+- 2026-12-15 — claude/project-thread-fifihu — T12: países del mapa con rol de botón, nombre y teclado.
