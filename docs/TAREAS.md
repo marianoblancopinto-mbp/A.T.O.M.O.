@@ -45,7 +45,7 @@ tener una versión terminada del juego. Orden, de lo más chico y barato a lo m�
 10. **T10** (cliente): mensaje claro cuando En vivo no tiene servidor. PR #9.
 11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
 12. **T12** (cliente y servidor): países del mapa elegibles con teclado, y una ronda completa de
-    Correspondencia probada contra el servicio.
+    Correspondencia probada contra el servicio. Terminada (PR #10, vista en el sitio).
 
 Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
 tarea nueva (T10, T11…), con el mismo formato.
@@ -216,4 +216,6 @@ tarea nueva (T10, T11…), con el mismo formato.
   el servicio (memoria y Postgres): ataque, defensa a mano (el aviso "OFENSIVA EN CURSO" se va),
   defensa vencida (defiende el sistema) y turno vencido (pasa al otro).
 - **Terminada cuando:** el test pasa, y en el sitio se juega un ataque eligiendo el país.
-- **Estado:** en un PR. Falta el ataque en el sitio después del merge.
+- **Estado:** terminada (PR #10). En el sitio, partida `c86abjvmg` (plazo 10 min): ataque eligiendo el
+  país, defensa a mano (aparece el informe y el aviso "OFENSIVA EN CURSO" se va) y defensa vencida
+  (el sistema defiende solo y el turno sigue).
