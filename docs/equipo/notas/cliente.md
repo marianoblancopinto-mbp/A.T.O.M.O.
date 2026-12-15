@@ -1,7 +1,7 @@
 # Notas — cliente
 
 ## Estado actual
-- T10 y T11 terminadas (PR #9, vistas en el sitio). T12 (mapa con teclado) en un PR.
+- T10 y T11 terminadas (PR #9, vistas en el sitio). T12 (mapa con teclado) terminada (PR #10, vista en el sitio).
 
 ## A tener en cuenta
 - `npx eslint .` da 61 errores heredados (2026-12-15), varios de `react-hooks`. No se suman
