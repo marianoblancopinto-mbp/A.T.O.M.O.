@@ -13,15 +13,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Client, type Room } from 'colyseus.js';
 import type { Command, GameSettings } from '@atomo/shared';
 
-// VITE_SERVER_URL: "ws://localhost:2567", "wss://host" o sólo "host" (se asume wss://).
-function resolveServerUrl(): string {
-    const raw = (import.meta.env.VITE_SERVER_URL || '').trim();
-    if (!raw) return 'ws://localhost:2567';
-    if (raw.startsWith('ws://') || raw.startsWith('wss://')) return raw;
-    return `wss://${raw}`;
-}
+import { resolveServerUrl, liveErrorMessage, LIVE_NOT_CONFIGURED } from './liveServer';
 
-const SERVER_URL = resolveServerUrl();
+// null = sitio publicado sin servidor en vivo configurado (ver liveServer.ts).
+const SERVER_URL = resolveServerUrl(import.meta.env.VITE_SERVER_URL, import.meta.env.DEV);
 const ROOM_NAME = 'atomo';
 
 export interface LobbyPlayer {
@@ -119,6 +114,7 @@ export const useColyseus = () => {
     }, []);
 
     const joinRoom = useCallback(async (roomId: string, playerName: string) => {
+        if (!SERVER_URL) throw new Error(LIVE_NOT_CONFIGURED);
         const client = new Client(SERVER_URL);
         const token = storage.get(`token_${roomId}`) ?? undefined;
         return client.joinById(roomId, { token, playerName });
@@ -156,7 +152,7 @@ export const useColyseus = () => {
 
     useEffect(() => {
         const { roomId } = getSession();
-        if (!roomId || roomRef.current) return;
+        if (!roomId || roomRef.current || !SERVER_URL) return;
         if (IS_SPECTATOR) {
             // Pantalla de mapa (/map): se une SIN token, así el servidor la trata como
             // espectador y sólo le manda la vista pública (sin secretos de nadie).
@@ -186,6 +182,11 @@ export const useColyseus = () => {
     }, [attemptReconnect]);
 
     const createGame = useCallback(async (hostName: string) => {
+        if (!SERVER_URL) {
+            setError(LIVE_NOT_CONFIGURED);
+            setConnectionStatus('ERROR');
+            return null;
+        }
         setConnectionStatus('CONNECTING');
         setError(null);
         try {
@@ -194,15 +195,20 @@ export const useColyseus = () => {
             wireRoom(room, hostName);
             setConnectionStatus('CONNECTED');
             return room.roomId;
-        } catch (e: any) {
+        } catch (e) {
             console.error('[useColyseus] Error al crear sala:', e);
-            setError(e?.message ?? 'Error al crear la partida.');
+            setError(liveErrorMessage(e));
             setConnectionStatus('ERROR');
             return null;
         }
     }, [wireRoom]);
 
     const joinGame = useCallback(async (roomId: string, playerName: string) => {
+        if (!SERVER_URL) {
+            setError(LIVE_NOT_CONFIGURED);
+            setConnectionStatus('ERROR');
+            return false;
+        }
         setConnectionStatus('CONNECTING');
         setError(null);
         try {
@@ -210,9 +216,9 @@ export const useColyseus = () => {
             wireRoom(room, playerName);
             setConnectionStatus('CONNECTED');
             return true;
-        } catch (e: any) {
+        } catch (e) {
             console.error('[useColyseus] Error al unirse:', e);
-            setError(e?.message ?? 'No se pudo unir a la partida (¿código correcto?).');
+            setError(liveErrorMessage(e));
             setConnectionStatus('ERROR');
             return false;
         }
