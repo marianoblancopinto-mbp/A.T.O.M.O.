@@ -185,3 +185,10 @@ describe('ronda y privacidad de notificaciones', () => {
         expect(projectFor(r, 'A').notification?.title).not.toBe('SILO DESTRUIDO');
     });
 });
+
+// Roto a propósito (T1): este PR no se mergea; prueba que el chequeo se pone en rojo.
+describe('prueba del chequeo', () => {
+    it('falla a propósito', () => {
+        expect(1).toBe(2);
+    });
+});
