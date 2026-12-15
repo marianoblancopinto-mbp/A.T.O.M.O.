@@ -62,7 +62,10 @@ tarea nueva (T10, T11…), con el mismo formato.
   tests.
 - **Terminada cuando:** el PR de esta tarea muestra el chequeo en verde; un test roto a propósito
   en una rama aparte lo pone en rojo (link en el PR, y esa rama se borra después).
-- **Estado:** PR #9 (`.github/workflows/verificar.yml`, en verde en el PR). Falta la prueba con un test roto a propósito.
+- **Estado:** terminada. PR #9 (`.github/workflows/verificar.yml`, en verde). Prueba en rojo
+  (2026-12-15): PR #11, un test roto a propósito, falló en el paso de tests
+  (https://github.com/marianoblancopinto-mbp/A.T.O.M.O./actions/runs/49455019467). PR #11 cerrado;
+  la rama `claude/prueba-chequeo-rojo` la tiene que borrar Mariano (la sesión no puede).
 
 ### T2 — Los dos modos publicados responden
 - **Rol:** servidor (sólo lectura; no cambia código salvo que encuentre un error del repo).
