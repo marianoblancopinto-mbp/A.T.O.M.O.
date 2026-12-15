@@ -29,10 +29,18 @@ interface View {
     version: number;
 }
 
+// ?seat=X separa el almacenamiento de esta pestaña (igual que en vivo): permite
+// probar varios jugadores de la misma partida en un solo navegador. No da ningún
+// privilegio: la identidad sigue siendo el token que entrega el servidor.
+const SEAT_NS = (() => {
+    try { return new URLSearchParams(window.location.search).get('seat') || ''; } catch { return ''; }
+})();
+export const storageKey = (k: string, seat = SEAT_NS) => (seat ? `seat_${seat}_${k}` : k);
+
 const store = {
-    get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
-    set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin storage */ } },
-    del: (k: string) => { try { localStorage.removeItem(k); } catch { /* sin storage */ } },
+    get: (k: string) => { try { return localStorage.getItem(storageKey(k)); } catch { return null; } },
+    set: (k: string, v: string) => { try { localStorage.setItem(storageKey(k), v); } catch { /* sin storage */ } },
+    del: (k: string) => { try { localStorage.removeItem(storageKey(k)); } catch { /* sin storage */ } },
 };
 const tokenKey = (id: string) => `atomo_async_token_${id}`;
 
