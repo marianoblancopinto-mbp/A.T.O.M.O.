@@ -26,6 +26,41 @@ for (const [name, makeStore] of [
     ['Postgres (PGlite)', () => new PostgresStore(new PGlite())],
 ] as const) {
     describe(`servicio de correspondencia · ${name}`, () => {
+        it('cuenta Dev: entra con Dev y 0000 aunque nadie la haya creado, y nadie más puede tomar ese alias', async () => {
+            const svc = new AsyncGameService(makeStore(), clock());
+            expect((await err(svc.login('Dev', '1234'))).status).toBe(401);
+            const dev = await svc.login('dev', '0000');
+            expect(dev.alias).toBe('Dev');
+            expect((await svc.me(dev.token)).isDev).toBe(true);
+            expect((await err(svc.createAccount('DEV', '5555'))).status).toBe(409);
+            const other = await svc.createAccount('Ana', '1111');
+            expect((await svc.me(other.token)).isDev).toBe(false);
+        });
+
+        it('Dev juega solo contra las IAs que elige: arrancan enseguida y responden en el mismo pedido', async () => {
+            const svc = new AsyncGameService(makeStore(), clock());
+            const dev = await svc.login('Dev', '0000');
+            const ana = await svc.createAccount('Ana', '1111');
+            expect((await err(svc.create(ana.token, {}, 2))).status).toBe(403);
+            expect((await err(svc.create(dev.token, {}, 8))).status).toBe(400);
+            const { token, view } = await svc.create(dev.token, { turnMinutes: 24 * 60 }, 3);
+            expect(view.phase).toBe('playing');
+            expect(view.lobby.players.map(p => p.name)).toEqual(['Dev', 'IA 1', 'IA 2', 'IA 3']);
+            let st = view.state as any;
+            // Las IAs ya se marcaron listas: falta sólo Dev.
+            expect(st.productionReadyIds).toHaveLength(3);
+            expect(st.productionReadyIds).not.toContain(view.you.playerId);
+            // Las IAs no ven ni le pasan nada privado a Dev: sólo su vista.
+            expect(st.players.filter((p: any) => p.name.startsWith('IA')).every((p: any) => p.inventory.technologies.length === 0)).toBe(true);
+            // Dev se marca listo: las IAs juegan sus turnos hasta que le toca o tiene que defenderse.
+            const after = await svc.command(view.gameId, token, { type: 'SET_PRODUCTION_READY', ready: true });
+            st = after.state as any;
+            const mine = String(st.players[st.currentPlayerIndex].id) === view.you.playerId;
+            const defending = (st.pendingDefenses ?? []).some((b: any) => String(b.defender.id) === view.you.playerId);
+            expect(mine || defending || after.phase === 'finished').toBe(true);
+            expect((await svc.me(dev.token)).games[0].players).toHaveLength(4);
+        });
+
         it('crea, une y arranca la partida en modo correspondencia', async () => {
             const { svc, id, ana } = await lobby(makeStore());
             expect(id).toMatch(/^c[a-z0-9]{8}$/);

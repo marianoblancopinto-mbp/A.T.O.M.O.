@@ -33,3 +33,4 @@ export * from './engine/commands';
 export * from './engine/view';
 export * from './engine/committed';
 export * from './engine/deadlines';
+export * from './engine/bot';

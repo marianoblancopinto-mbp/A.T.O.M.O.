@@ -153,10 +153,11 @@ export const useAsyncGame = () => {
     }, [apply]);
 
     /** Crea una partida con la sesión de la cuenta (el nombre en la partida es el alias). */
-    const createGame = useCallback(async (session: string | null, settings?: Partial<GameSettings>) => {
+    /** Con `bots` (cuenta Dev): la partida arranca ya, contra esas IAs. */
+    const createGame = useCallback(async (session: string | null, settings?: Partial<GameSettings>, bots = 0) => {
         setStatus('CONNECTING'); setError(null);
         try {
-            const { token, view: v } = await call('/games', { method: 'POST', token: session, body: { settings } });
+            const { token, view: v } = await call('/games', { method: 'POST', token: session, body: bots ? { settings, bots } : { settings } });
             enter(token, v);
             return v.gameId as string;
         } catch (e) { setError(errMsg(e)); setStatus('ERROR'); return null; }

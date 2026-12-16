@@ -18,3 +18,4 @@
 - 2026-12-15 — claude/project-thread-fifihu — T12: test de una ronda completa por el servicio (ataque, defensa a mano, defensa y turno vencidos), en memoria y Postgres.
 - 2026-12-16 — claude/project-thread-fifihu — T13: cuentas (`atomo_accounts`, `/api/accounts`, `/api/sessions`, `/api/me`); crear y unirse piden sesión; volver con la cuenta agrega una llave al asiento (`tokenHashes`, hasta 8). `gamesOf` busca por `seats @> [{accountId}]`.
 - 2026-12-16 — claude/project-thread-fifihu — T16: `end` en el servicio (sala: cancela; juego: END_GAME).
+- 2026-12-16 — claude/project-thread-fifihu — T20: asientos `bot: true`; `create(token, settings, bots)` sólo para Dev (`isDevKey`); `withBots` después de cada comando, al empezar y en `get` (`advance` = plazos + IAs). La cuenta Dev se inserta sola en `login` con PIN 0000; `createAccount` rechaza ese alias. `/me` devuelve `isDev`.

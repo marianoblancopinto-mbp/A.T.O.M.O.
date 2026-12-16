@@ -16,6 +16,8 @@ export interface AsyncSeat {
     tokenHashes?: string[];
     /** Cuenta (alias + PIN) dueña del asiento. Falta en asientos de antes de las cuentas. */
     accountId?: string;
+    /** Asiento jugado por una IA (engine/bot): nadie tiene su token, juega el servidor. */
+    bot?: boolean;
 }
 
 /**
@@ -62,6 +64,11 @@ export const sessionKey = (token: string) => {
     try { return Buffer.from(token.slice(0, dot), 'base64url').toString('utf8'); } catch { return null; }
 };
 export const newPlayerId = () => randomUUID();
+
+/** Cuenta de pruebas pedida por Mariano (2026-12-16): alias Dev, PIN 0000. Puede jugar contra IAs. */
+export const DEV_ALIAS = 'Dev';
+export const DEV_PIN = '0000';
+export const isDevKey = (key: string) => key === aliasKey(DEV_ALIAS);
 
 /** Id corto y legible; empieza con "c" (correspondencia) para distinguirlo de las salas en vivo. */
 export function newGameId(): string {

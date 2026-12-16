@@ -20,9 +20,11 @@ export const useTransport = () => {
     const active = corr.gameId ? corr : live.gameId ? live : chosen === 'async' ? corr : live;
     const pace: GamePace = active === corr ? 'async' : 'live';
 
-    const createGame = useCallback(async (name: string, mode: GamePace = 'live', settings?: Partial<GameSettings>, session: string | null = null) => {
+    const createGame = useCallback(async (name: string, mode: GamePace = 'live', settings?: Partial<GameSettings>, session: string | null = null, bots = 0) => {
+        // Contra IAs la partida corre en el servidor de correspondencia.
+        if (bots > 0) mode = 'async';
         setChosen(mode);
-        return mode === 'async' ? corr.createGame(session, settings) : live.createGame(name);
+        return mode === 'async' ? corr.createGame(session, settings, bots) : live.createGame(name);
     }, [corr, live]);
 
     const joinGame = useCallback(async (code: string, name: string, session: string | null = null) => {

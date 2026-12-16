@@ -33,6 +33,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo co
 export const useAccount = () => {
     const [session, setSession] = useState<Session | null>(readSession);
     const [games, setGames] = useState<AccountGame[]>([]);
+    /** Cuenta de pruebas (Dev): puede jugar contra IAs. Lo dice el servidor. */
+    const [isDev, setIsDev] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
@@ -47,6 +49,7 @@ export const useAccount = () => {
         try {
             const me = await call('/me', { token: s.token });
             setGames(me.games ?? []);
+            setIsDev(!!me.isDev);
         } catch (e) {
             // Sesión vencida o cerrada desde otro lado: volver a la pantalla de entrada.
             if ((e as { status?: number }).status === 401) { store.del(SESSION_KEY); setSession(null); }
@@ -75,12 +78,14 @@ export const useAccount = () => {
         if (s) void call('/sessions/logout', { method: 'POST', token: s.token, body: {} }).catch(() => { /* igual se cierra acá */ });
         save(null);
         setGames([]);
+        setIsDev(false);
     }, []);
 
     return {
         alias: session?.alias ?? null,
         token: session?.token ?? null,
         games,
+        isDev,
         error,
         busy,
         createAccount: (alias: string, pin: string) => enter('create', alias, pin),

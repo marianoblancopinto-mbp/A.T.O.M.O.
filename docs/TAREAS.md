@@ -295,4 +295,17 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Qué:** en `Lobby.tsx` se van la frase de ambiente (entrada e inicio) y los textos de ayuda de
   las opciones (En vivo, Correspondencia, Iniciar sesión, Crear cuenta). El aviso de privacidad
   queda en una línea: "No uses tu nombre real ni datos personales."
+- **Estado:** hecho (PR #21).
+
+### T20 — Cuenta Dev y partidas contra IAs
+- **Rol:** motor, servidor y cliente. Pedido de Mariano (2026-12-16): una cuenta "Dev" con PIN 0000
+  para jugar solo contra 2 o 3 IAs que operan solas, eligiendo cuántas, "sin saber lo que ellos
+  piensan". Y aprovechar para hacer un buen algoritmo de IA reutilizable en otras partes del juego.
+- **Qué:** `shared/src/engine/bot.ts` (ver README, "Jugadores de IA"): defiende, juega batallas en
+  vivo y comprometidas, evalúa y propone tratados, produce, corre la carrera nuclear y ataca donde
+  una simulación le da buenas chances; personalidad fija por asiento. Decide con su vista, sin
+  trampa. En el servidor: la cuenta Dev se crea sola al entrar con Dev y 0000 (nadie más puede
+  tomar ese alias); `POST /api/games` con `bots` (1 a 7, sólo Dev) sienta esas IAs y arranca ya;
+  las IAs juegan en el mismo pedido de cada jugada y al consultar. En la pantalla, Dev elige
+  cuántas IAs.
 - **Estado:** en PR.

@@ -26,6 +26,19 @@ El servidor es la única fuente de verdad.
 - **Azar**: la generación de la partida, el mazo de batalla, las manos, la IA neutral, el orden de turnos y el avance del calendario se resuelven en el servidor.
 - **Vista por jugador**: cada cliente recibe su propia proyección del estado (`engine/view.ts`). De los rivales sólo ve lo que se vería en la mesa: el mapa, el nombre y el color, si fueron eliminados y si iniciaron un despliegue nuclear. El mineral secreto, la mano, los suministros, los silos y las cartas especiales de cada jugador viajan sólo a su dueño. Para conocerlos hay que espiar, y el informe le llega únicamente al espía.
 
+### Jugadores de IA
+
+`shared/src/engine/bot.ts` juega por cualquier asiento con reglas (sin servicios pagos). Decide con la
+**vista** de su jugador, así que sabe lo mismo que una persona en ese asiento. Dos piezas:
+
+- `botCandidates(view, botId, random)`: los comandos que quiere jugar ahora, en orden. Es puro.
+- `runBots(state, botIds, ctx)`: los hace jugar con `executeCommand` hasta que esperan a una persona.
+
+Para enchufarlo en otro lado alcanza con llamar a `runBots` después de cada cambio de estado con los
+asientos que maneja la IA. Hoy lo usa Correspondencia (asientos con `bot: true`, sólo desde la cuenta
+Dev). Sirve también para En vivo (maneja la batalla ronda por ronda y la IA neutral) y para reemplazar
+a un jugador ausente; falta el temporizador en la sala de Colyseus.
+
 ### Protocolo
 
 | Dirección | Mensaje | Contenido |

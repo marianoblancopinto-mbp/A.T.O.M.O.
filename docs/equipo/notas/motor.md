@@ -17,3 +17,4 @@
 - 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
 - 2026-12-15 — claude/project-thread-fifihu — T4: "OFENSIVA EN CURSO" se borra al terminar la batalla (PR #9).
 - 2026-12-16 — claude/project-thread-fifihu — T17: varias ofensivas por turno en Correspondencia.
+- 2026-12-16 — claude/project-thread-fifihu — T20: `engine/bot.ts` (`botCandidates`, `runBots`, `personalityFor`, `estimateAttackWin`). Decide con `projectFor`; `runBots` también mueve la IA neutral en vivo. En simulaciones de 3 IAs las partidas terminan con victoria nuclear en 6 a 15 años.
