@@ -8,7 +8,7 @@ import { ConfidentialInfoModal } from './game/ConfidentialInfoModal';
 import { Announcements } from './game/Announcements';
 import { CommittedBattle } from './game/CommittedBattle';
 import { BattleReportView } from './game/BattleReportView';
-import { ProductionPhaseOverlay } from './shared/overlays/ProductionPhaseOverlay';
+import { ProductionPhaseOverlay, ProductionBar } from './shared/overlays/ProductionPhaseOverlay';
 import { InventoryModal } from './InventoryModal';
 import { TreatiesPanel } from './game/treaties/TreatiesPanel';
 import { getSpecialMissions } from '../data/missionData';
@@ -42,6 +42,10 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const [panel, setPanel] = useState<Panel>(null);
     const [inventoryFilter, setInventoryFilter] = useState<string | null>(null);
     const [mobileSidebar, setMobileSidebar] = useState(false);
+    // Preturno minimizado para mirar el mapa. Vuelve a abrirse en cada ronda nueva.
+    const productionRound = roundPhase === 'PRODUCTION' ? state.gameDate.getFullYear() : null;
+    const [hiddenRound, setHiddenRound] = useState<number | null>(null);
+    const productionHidden = hiddenRound !== null && hiddenRound === productionRound;
 
     // Animación final: recolorea el mapa SÓLO en pantalla (no toca el estado del servidor).
     const [animatedOwners, setAnimatedOwners] = useState<Record<string, string | number | null>>({});
@@ -79,6 +83,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const openInventory = (filter: string | null = null) => { setInventoryFilter(filter); setPanel('inventory'); };
     const operationFromRegion = (id: OperationId, regionId?: string) => openOperation({ id, regionId });
     const iAmAttacker = !!battleState && String(battleState.attacker.id) === String(multiplayer.playerId);
+    const inProduction = roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver;
 
     return (
         <div className="game-shell">
@@ -98,6 +103,9 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             <div className="game-main">
                 {!spectator && (
                     <Button size="sm" className="game-menu-toggle" onClick={() => setMobileSidebar(true)}>Menú</Button>
+                )}
+                {inProduction && productionHidden && (
+                    <ProductionBar isSpectator={spectator} onOpenInventory={() => openInventory()} onShow={() => setHiddenRound(null)} />
                 )}
                 <div className="game-map">
                     <MapRender
@@ -123,8 +131,9 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             </div>
 
             {/* Fases que bloquean el juego */}
-            {roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver && (
-                <ProductionPhaseOverlay isSpectator={spectator} onOpenInventory={() => openInventory()} />
+            {inProduction && !productionHidden && (
+                <ProductionPhaseOverlay isSpectator={spectator} onOpenInventory={() => openInventory()}
+                    onHide={() => setHiddenRound(productionRound)} />
             )}
             {battleState?.isActive && (battleState.phase === 'ATTACKER_COMMIT' || battleState.phase === 'DEFENDER_COMMIT'
                 ? <CommittedBattle battle={battleState} />
