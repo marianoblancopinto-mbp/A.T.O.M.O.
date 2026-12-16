@@ -5,7 +5,8 @@
  *   POST /api/sessions              { alias, pin }       → { token, alias }  iniciar sesión
  *   POST /api/sessions/logout       (sesión)             → { ok }            cerrar esta sesión
  *   GET  /api/me                    (sesión)             → { alias, games }  la cuenta y sus partidas
- *   POST /api/games                 (sesión) { settings? } → { token, view } crea la partida (sos anfitrión)
+ *   POST /api/games                 (sesión) { settings?, bots? } → { token, view } crea la partida (sos anfitrión);
+ *                                                                            con bots (sólo Dev) arranca ya contra esas IAs
  *   POST /api/games/:id/join        (sesión)             → { token, view }   tomar asiento en el lobby, o
  *                                                                            volver al tuyo desde otra sesión
  *   GET  /api/games/:id                                  → view              estado (aplica plazos vencidos)
@@ -41,7 +42,7 @@ export async function handleApi(service: AsyncGameService, req: ApiRequest): Pro
         if (parts[0] !== 'games') throw new ApiError(404, 'Ruta inexistente.');
 
         const [, id, action] = parts;
-        if (!id && req.method === 'POST') return { status: 201, body: await service.create(req.token, body.settings) };
+        if (!id && req.method === 'POST') return { status: 201, body: await service.create(req.token, body.settings, body.bots) };
         if (!id) throw new ApiError(404, 'Ruta inexistente.');
         if (!action && req.method === 'GET') return { status: 200, body: await service.get(id, req.token) };
         if (req.method === 'POST') {

@@ -7,13 +7,13 @@
  */
 
 import {
-    createGame, executeCommand, projectFor, applyDeadlines, sanitizeSettings, rollProxyWarCountry,
+    createGame, executeCommand, projectFor, applyDeadlines, sanitizeSettings, rollProxyWarCountry, runBots,
     DEFAULT_SETTINGS, MAX_PLAYERS, MIN_PLAYERS, type GameSettings, type GameState,
 } from '@atomo/shared';
 import type { GameStore, StoredGame } from './store';
 import {
     hashToken, newToken, newPlayerId, newGameId, serializeState, deserializeState,
-    isValidPin, hashPin, newSalt, aliasKey, newSessionToken, sessionKey,
+    isValidPin, hashPin, newSalt, aliasKey, newSessionToken, sessionKey, isDevKey, DEV_ALIAS, DEV_PIN,
     type Account, type AsyncGameRecord, type AsyncSeat,
 } from './record';
 
@@ -122,6 +122,22 @@ export class AsyncGameService {
         return { ...record, state: serializeState(next), phase: next.winner || next.gameOver ? 'finished' : 'playing' };
     }
 
+    /** Hace jugar a las IAs de la partida hasta que esperen a una persona. null si no hicieron nada. */
+    private withBots(record: AsyncGameRecord): AsyncGameRecord | null {
+        const bots = record.seats.filter(s => s.bot).map(s => s.playerId);
+        if (!bots.length || record.phase !== 'playing' || !record.state) return null;
+        const { state, steps } = runBots(deserializeState(record.state), bots, { random: this.clock.random, now: this.clock.now() });
+        if (!steps) return null;
+        return { ...record, state: serializeState(state), phase: state.winner || state.gameOver ? 'finished' : 'playing' };
+    }
+
+    /** Plazos vencidos y después las IAs. null si no cambió nada. */
+    private advance(record: AsyncGameRecord): AsyncGameRecord | null {
+        const afterDeadlines = this.withDeadlines(record);
+        const base = afterDeadlines ?? record;
+        return this.withBots(base) ?? afterDeadlines;
+    }
+
     // ------------------------------------------------------------ cuentas
 
     /** Cuenta dueña de un token de sesión. */
@@ -150,14 +166,23 @@ export class AsyncGameService {
         const code = requirePin(pin);
         const salt = newSalt();
         const key = aliasKey(name);
+        if (isDevKey(key)) throw new ApiError(409, 'Ese alias ya existe. Si es tuyo, iniciá sesión; si no, elegí otro.');
         const token = newSessionToken(key);
         const account: Account = { id: newPlayerId(), alias: name, key, salt, pinHash: hashPin(salt, code), sessions: [hashToken(token)], createdAt: this.clock.now() };
         if (!(await this.store.insertAccount(account))) throw new ApiError(409, 'Ese alias ya existe. Si es tuyo, iniciá sesión; si no, elegí otro.');
         return { token, alias: name };
     }
 
+    /** La cuenta Dev se crea sola la primera vez que alguien entra con su alias y su PIN. */
+    private async ensureDevAccount(key: string, pin: unknown) {
+        if (!isDevKey(key) || pin !== DEV_PIN || (await this.store.getAccount(key))) return;
+        const salt = newSalt();
+        await this.store.insertAccount({ id: newPlayerId(), alias: DEV_ALIAS, key, salt, pinHash: hashPin(salt, DEV_PIN), sessions: [], createdAt: this.clock.now() });
+    }
+
     async login(alias: unknown, pin: unknown) {
         const key = aliasKey(typeof alias === 'string' ? alias : '');
+        if (key) await this.ensureDevAccount(key, pin);
         const found = key ? await this.store.getAccount(key) : null;
         if (!found || !isValidPin(pin) || found.account.pinHash !== hashPin(found.account.salt, pin)) {
             throw new ApiError(401, 'Alias o PIN incorrectos.');
@@ -178,7 +203,7 @@ export class AsyncGameService {
     }
 
     /** La cuenta y sus partidas por correspondencia. */
-    async me(token: unknown): Promise<{ alias: string; games: AccountGame[] }> {
+    async me(token: unknown): Promise<{ alias: string; isDev: boolean; games: AccountGame[] }> {
         const account = await this.accountFor(token);
         const games = (await this.store.gamesOf(account.id)).map(r => {
             const seat = r.seats.find(s => s.accountId === account.id)!;
@@ -193,18 +218,27 @@ export class AsyncGameService {
                 createdAt: r.createdAt,
             };
         });
-        return { alias: account.alias, games };
+        return { alias: account.alias, isDev: isDevKey(account.key), games };
     }
 
     // ------------------------------------------------------------ operaciones
 
-    async create(accountToken: unknown, settings: unknown) {
+    /**
+     * Crea una partida. Con `bots` (sólo la cuenta Dev, por ahora): se sientan
+     * esas IAs y la partida empieza enseguida, sin lobby.
+     */
+    async create(accountToken: unknown, settings: unknown, bots: unknown = 0) {
         const account = await this.accountFor(accountToken);
+        const botCount = typeof bots === 'number' && Number.isInteger(bots) ? bots : 0;
+        if (botCount !== 0) {
+            if (!isDevKey(account.key)) throw new ApiError(403, 'Por ahora sólo la cuenta Dev juega contra IAs.');
+            if (botCount < 1 || botCount > MAX_PLAYERS - 1) throw new ApiError(400, `Elegí de 1 a ${MAX_PLAYERS - 1} IAs.`);
+        }
         const playerId = newPlayerId();
         const token = newToken();
         const id = newGameId();
         const base: GameSettings = { ...DEFAULT_SETTINGS, pace: 'async', proxyWarCountry: rollProxyWarCountry(this.clock.random) };
-        const record: AsyncGameRecord = {
+        let record: AsyncGameRecord = {
             id,
             phase: 'lobby',
             seats: [{ playerId, name: cleanName(account.alias), tokenHash: hashToken(token), accountId: account.id }],
@@ -213,6 +247,14 @@ export class AsyncGameService {
             state: null,
             createdAt: this.clock.now(),
         };
+        if (botCount > 0) {
+            for (let i = 1; i <= botCount; i++) {
+                record.seats.push({ playerId: newPlayerId(), name: `IA ${i}`, tokenHash: hashToken(newToken()), bot: true });
+            }
+            const state = createGame(record.seats.map(s => ({ playerId: s.playerId, name: s.name })), playerId, record.settings, this.clock.random, this.clock.now());
+            record = { ...record, phase: 'playing', state: serializeState(state) };
+            record = this.withBots(record) ?? record;
+        }
         await this.store.insert(record);
         return { token, view: this.view(record, record.seats[0], 1) };
     }
@@ -247,8 +289,8 @@ export class AsyncGameService {
         const loaded = await this.load(id);
         const seat = this.seatFor(loaded.record, token);
         // Al consultar se aplican los plazos vencidos (y se guardan para todos).
-        const { record, version } = this.withDeadlines(loaded.record)
-            ? await this.mutate(id, r => this.withDeadlines(r))
+        const { record, version } = this.advance(loaded.record)
+            ? await this.mutate(id, r => this.advance(r))
             : loaded;
         return this.view(record, seat, version);
     }
@@ -273,7 +315,8 @@ export class AsyncGameService {
             if (r.phase !== 'lobby') throw new ApiError(409, 'La partida ya empezó.');
             if (r.seats.length < MIN_PLAYERS) throw new ApiError(409, `Se necesitan al menos ${MIN_PLAYERS} jugadores.`);
             const state: GameState = createGame(r.seats.map(s => ({ playerId: s.playerId, name: s.name })), r.hostId, r.settings, this.clock.random, this.clock.now());
-            return { ...r, phase: 'playing', state: serializeState(state) };
+            const started: AsyncGameRecord = { ...r, phase: 'playing', state: serializeState(state) };
+            return this.withBots(started) ?? started;
         });
         return this.view(record, seat, version);
     }
@@ -304,7 +347,9 @@ export class AsyncGameService {
             if (r.phase === 'lobby' || !r.state) throw new ApiError(409, 'La partida no empezó.');
             const result = executeCommand(deserializeState(r.state), seat.playerId, command, { random: this.clock.random, now: this.clock.now() });
             if (!result.ok) throw new ApiError(422, result.reason);
-            return { ...r, state: serializeState(result.state), phase: result.state.winner || result.state.gameOver ? 'finished' : 'playing' };
+            const next: AsyncGameRecord = { ...r, state: serializeState(result.state), phase: result.state.winner || result.state.gameOver ? 'finished' : 'playing' };
+            // Las IAs responden en el mismo pedido.
+            return this.withBots(next) ?? next;
         });
         return this.view(record, seat, version);
     }

@@ -48,6 +48,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
     const [aliasInput, setAliasInput] = useState('');
     const [pin, setPin] = useState('');
     const [newPace, setNewPace] = useState<GamePace>('live');
+    const [bots, setBots] = useState(0);
     const [copied, setCopied] = useState(false);
 
 
@@ -72,7 +73,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
     // Handle Create Game
     const handleCreate = async () => {
         if (!playerName) return;
-        await createGame(playerName, newPace, undefined, account.token);
+        const vsBots = account.isDev ? bots : 0;
+        // Contra IAs, plazo largo: las IAs responden al instante y la persona juega a su ritmo.
+        await createGame(playerName, newPace, vsBots ? { turnMinutes: 48 * 60 } : undefined, account.token, vsBots);
     };
 
     // Handle Join Game
@@ -280,10 +283,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                             </div>
                             <Button size="sm" variant="ghost" onClick={account.logout}>Cerrar sesión</Button>
                         </div>
-                        <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Tipo de partida">
-                            <Option label="En vivo" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
-                            <Option label="Correspondencia" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
-                        </div>
+                        {account.isDev && (
+                            <select className="ui-select" aria-label="IAs" value={bots} onChange={e => setBots(Number(e.target.value))}>
+                                {[0, 1, 2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{n === 0 ? 'Sin IAs' : n === 1 ? '1 IA' : `${n} IAs`}</option>)}
+                            </select>
+                        )}
+                        {!(account.isDev && bots > 0) && (
+                            <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Tipo de partida">
+                                <Option label="En vivo" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
+                                <Option label="Correspondencia" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
+                            </div>
+                        )}
                         <Button variant="primary" size="lg" block onClick={handleCreate} disabled={connecting}>
                             {connecting ? 'Conectando…' : 'Crear nueva partida'}
                         </Button>

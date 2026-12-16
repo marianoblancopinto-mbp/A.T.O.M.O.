@@ -54,3 +54,10 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   que no agrega nada."* Regla para todos los roles: sin textos de ayuda redundantes, subtítulos ni
   frases de ambiente; la etiqueta pelada alcanza. Sólo queda el texto que cambia lo que el jugador
   hace (un dato, un aviso, un error). Está en `CLAUDE.md` y en el manual de detalle (cliente).
+- **D13 (2026-12-16, Mariano).** *"quiero que crees un usuario que se llame dev… que la contraseña
+  sea 0000 y cuando yo ingreso desde ese usuario puedo correr partidas a un jugador… contra dos o tres
+  IAs y ver cómo evoluciona todo… no quiero controlar lo que hacen las IAs, quiero controlar cómo es
+  la perspectiva de un solo jugador"*; *"déjame seleccionar contra la cantidad de IAs"*; y que sirva
+  como base de IA para otras partes del juego. IAs por reglas, sin servicios pagos, que deciden con
+  la vista de su jugador. Las partidas contra IAs corren en Correspondencia (las IAs responden al
+  instante). Por ahora sólo la cuenta Dev las crea (T20).
