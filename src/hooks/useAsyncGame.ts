@@ -91,6 +91,14 @@ export const useAsyncGame = () => {
     const tokenRef = useRef<string | null>(null);
 
     const apply = useCallback((v: View) => {
+        // Cancelada en el lobby: no hay nada que mostrar; se vuelve al menú con un aviso.
+        if (v.phase === 'finished' && !v.state) {
+            store.del('atomo_async_current'); forgetGame(v.gameId);
+            setView(null); setGameId(null); tokenRef.current = null; versionRef.current = -1;
+            setStatus('IDLE');
+            setError('Esa partida la canceló el anfitrión antes de empezar.');
+            return;
+        }
         setView(v);
         setGameId(v.gameId);
         setStatus(v.phase === 'lobby' ? 'CONNECTED' : 'PLAYING');
@@ -174,6 +182,8 @@ export const useAsyncGame = () => {
     }, [gameId, apply]);
 
     const startGame = useCallback(() => { void post('start', {}); }, [post]);
+    /** Sólo anfitrión: termina la partida para todos (en el lobby, la cancela). */
+    const endGame = useCallback(() => { void post('end', {}); }, [post]);
     const updateSettings = useCallback((settings: Partial<GameSettings>) => { void post('settings', { settings }); }, [post]);
     const sendCommand = useCallback((command: Command) => { void post('command', { command }); }, [post]);
 
@@ -201,6 +211,7 @@ export const useAsyncGame = () => {
         joinGame,
         openGame: open,
         startGame,
+        endGame,
         updateSettings,
         sendCommand,
         leaveGame,

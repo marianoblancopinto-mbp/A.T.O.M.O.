@@ -12,6 +12,7 @@
  *   POST /api/games/:id/settings    { settings }         → view              sólo anfitrión, en el lobby
  *   POST /api/games/:id/start                            → view              sólo anfitrión
  *   POST /api/games/:id/command     { command }          → view              una jugada
+ *   POST /api/games/:id/end                              → view              sólo anfitrión: termina para todos
  *   GET  /api/health
  *
  * La identidad viaja en `Authorization: Bearer <token>`: el token de la sesión
@@ -49,6 +50,7 @@ export async function handleApi(service: AsyncGameService, req: ApiRequest): Pro
                 case 'settings': return { status: 200, body: await service.updateSettings(id, req.token, body.settings) };
                 case 'start': return { status: 200, body: await service.start(id, req.token) };
                 case 'command': return { status: 200, body: await service.command(id, req.token, body.command) };
+                case 'end': return { status: 200, body: await service.end(id, req.token) };
             }
         }
         throw new ApiError(404, 'Ruta inexistente.');

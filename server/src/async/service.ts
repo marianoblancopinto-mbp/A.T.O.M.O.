@@ -278,6 +278,25 @@ export class AsyncGameService {
         return this.view(record, seat, version);
     }
 
+    /**
+     * El anfitrión termina la partida para todos. En el lobby la cancela; en
+     * juego es lo mismo que el comando END_GAME. Nadie queda adentro: al abrirla
+     * se ve que terminó y se vuelve al menú.
+     */
+    async end(id: string, token: unknown) {
+        let seat!: AsyncSeat;
+        const { record, version } = await this.mutate(id, r => {
+            seat = this.seatFor(r, token);
+            if (seat.playerId !== r.hostId) throw new ApiError(403, 'Sólo el anfitrión puede terminar la partida.');
+            if (r.phase === 'finished') return null;
+            if (r.phase === 'lobby' || !r.state) return { ...r, phase: 'finished' };
+            const result = executeCommand(deserializeState(r.state), seat.playerId, { type: 'END_GAME' }, { random: this.clock.random, now: this.clock.now() });
+            if (!result.ok) throw new ApiError(422, result.reason);
+            return { ...r, state: serializeState(result.state), phase: 'finished' };
+        });
+        return this.view(record, seat, version);
+    }
+
     async command(id: string, token: unknown, command: unknown) {
         let seat!: AsyncSeat;
         const { record, version } = await this.mutate(id, r => {

@@ -83,6 +83,24 @@ for (const [name, makeStore] of [
             expect((await svc.me(betoAcc)).alias).toBe('Beto');
         });
 
+        it('el anfitrión termina la partida para todos, en el lobby o en juego', async () => {
+            const { svc, id, ana, beto } = await lobby(makeStore());
+            expect((await err(svc.end(id, beto))).status).toBe(403);
+            const cancelled = await svc.end(id, ana);
+            expect(cancelled.phase).toBe('finished');
+            expect(cancelled.state).toBeNull();
+            expect((await svc.get(id, beto)).phase).toBe('finished');
+            expect((await err(svc.start(id, ana))).status).toBe(409);
+
+            const other = await lobby(makeStore());
+            await other.svc.start(other.id, other.ana);
+            const ended = await other.svc.end(other.id, other.ana);
+            expect(ended.phase).toBe('finished');
+            expect((ended.state as any).gameOver).toBe(true);
+            // Una vez terminada, las jugadas se rechazan.
+            expect((await err(other.svc.command(other.id, other.beto, { type: 'END_TURN' }))).status).toBe(422);
+        });
+
         it('rechaza credenciales ajenas o inventadas', async () => {
             const { svc, id } = await lobby(makeStore());
             expect((await err(svc.get(id, 'x'.repeat(32)))).status).toBe(403);

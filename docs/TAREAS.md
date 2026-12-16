@@ -255,4 +255,13 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Qué:** "Ver mapa" en la ventana de producción la minimiza a una franja sobre el mapa (listos,
   Producir suministros, Estoy listo, Volver a producción). Con el mapa libre, tocar un país abre su
   panel con recursos. En cada ronda nueva la ventana vuelve a abrirse.
+- **Estado:** terminada (PR #17).
+
+### T16 — El anfitrión termina la partida para todos
+- **Rol:** servidor y cliente. Pedido de Mariano (2026-12-16): "en la parte de comandos del
+  anfitrión la posibilidad de terminar la partida entera, así no queda atrapado en el link".
+- **Qué:** `POST /api/games/:id/end` (sólo anfitrión): en la sala la cancela, en juego es
+  `END_GAME`. En la sala: "Volver al menú" para todos y "Cancelar partida" para el anfitrión. En
+  el juego, "Terminar la partida para todos" con confirmación. Abrir una partida cancelada vuelve
+  al menú con un aviso, en vez de quedarse cargando.
 - **Estado:** en PR.
