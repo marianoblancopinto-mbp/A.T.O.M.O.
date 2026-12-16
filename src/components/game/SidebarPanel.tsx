@@ -3,6 +3,7 @@ import { useGameContext } from '../../context/GameContext';
 import { useGameActions } from '../../hooks/useGameActions';
 import { Button } from '../../ui/components';
 import { useCountdown } from '../../hooks/useCountdown';
+import { regionTitle } from '@atomo/shared';
 
 interface SidebarPanelProps {
     onEndTurn: () => void;
@@ -39,6 +40,8 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
 
     if (!currentPlayer) return null;
 
+    const me = String(multiplayer.playerId);
+    const waiting = (state.pendingDefenses ?? []).filter(b => String(b.attacker.id) === me || String(b.defender.id) === me);
     const isMyTurn = !!multiplayer.playerId && String(currentPlayer.id) === String(multiplayer.playerId);
     const close = () => onCloseMobile?.();
     const go = (fn: () => void) => () => { fn(); close(); };
@@ -57,6 +60,13 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 {multiplayer.pace === 'async' && remaining && (
                     <div className="ui-muted" style={{ marginTop: 4 }}>
                         {state.deadline?.kind === 'defense' ? 'Defensa en curso' : state.deadline?.kind === 'production' ? 'Producción' : 'Plazo del turno'}: {remaining}
+                    </div>
+                )}
+                {waiting.length > 0 && (
+                    <div className="ui-muted" style={{ marginTop: 4 }}>
+                        {waiting.map(b => String(b.attacker.id) === me
+                            ? <div key={b.id}>Tu ataque a {regionTitle(b.targetRegionId)} espera la defensa de {b.defender.name}</div>
+                            : <div key={b.id}>{b.attacker.name} te ataca en {regionTitle(b.targetRegionId)}: falta tu defensa</div>)}
                     </div>
                 )}
             </div>

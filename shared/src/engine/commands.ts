@@ -19,7 +19,7 @@ import {
     assignSiloFuel, initiateDeployment, createEspionageNetwork, executeEspionage, type MissionInput,
 } from './actions';
 import { reconcile } from './reconcile';
-import { commitBattle } from './committed';
+import { commitBattle, onPendingBattle } from './committed';
 import { applyDeadlines, syncDeadline } from './deadlines';
 
 export type Command =
@@ -32,9 +32,9 @@ export type Command =
     | { type: 'ATTACK'; sourceId: string; targetId: string }
     | { type: 'BATTLE_PLAY_CARD'; cardId: string }
     | { type: 'BATTLE_NEXT_ROUND' }
-    | { type: 'BATTLE_USE_SUPPLIES'; supplyIds: string[] }
+    | { type: 'BATTLE_USE_SUPPLIES'; supplyIds: string[]; battleId?: string }
     | { type: 'BATTLE_CLOSE' }
-    | { type: 'BATTLE_COMMIT'; cardIds: string[] }
+    | { type: 'BATTLE_COMMIT'; cardIds: string[]; battleId?: string }
     // Misiones
     | ({ type: 'ACTIVATE_MISSION' } & { missionId: string; baseRegionId?: string; techIds?: string[]; rawIds?: string[]; supplyIds?: string[]; cityName?: string; agency?: 'CIA' | 'MSS'; resourceType?: string })
     // Nuclear
@@ -61,6 +61,20 @@ export type CommandType = Command['type'];
 /** Comandos que siguen permitidos con la partida terminada. */
 const ALLOWED_AFTER_END: ReadonlySet<CommandType> = new Set(['SET_ENDGAME_CHOICE', 'END_GAME', 'BATTLE_CLOSE']);
 
+/**
+ * ¿El comando de batalla va a una ofensiva que espera defensa? Si trae
+ * `battleId`, esa; si no, y no hay batalla en curso propia, la primera que
+ * tiene que defender este jugador (clientes viejos que no mandan el id).
+ */
+function pendingFor(state: GameState, actorId: unknown, battleId: unknown): string | null {
+    const list = state.pendingDefenses ?? [];
+    if (typeof battleId === 'string' && list.some(b => b.id === battleId)) return battleId;
+    if (battleId != null) return null;
+    const b = state.battleState;
+    if (b && (sameId(b.attacker.id, actorId) || sameId(b.defender.id, actorId))) return null;
+    return list.find(p => sameId(p.defender.id, actorId))?.id ?? null;
+}
+
 function run(state: GameState, actorId: unknown, c: any, ctx: EngineContext): EngineResult {
     switch (c.type as CommandType) {
         case 'PRODUCE_SUPPLY': return produceSupply(state, actorId, c.techId, c.rawId, ctx);
@@ -72,9 +86,17 @@ function run(state: GameState, actorId: unknown, c: any, ctx: EngineContext): En
         case 'ATTACK': return attack(state, actorId, c.sourceId, c.targetId, ctx.random);
         case 'BATTLE_PLAY_CARD': return playCard(state, actorId, c.cardId);
         case 'BATTLE_NEXT_ROUND': return nextRound(state, actorId);
-        case 'BATTLE_USE_SUPPLIES': return useBattleSupplies(state, actorId, c.supplyIds);
+        case 'BATTLE_USE_SUPPLIES': {
+            const pendingId = pendingFor(state, actorId, c.battleId);
+            return pendingId ? onPendingBattle(state, pendingId, s => useBattleSupplies(s, actorId, c.supplyIds)) : useBattleSupplies(state, actorId, c.supplyIds);
+        }
         case 'BATTLE_CLOSE': return closeBattle(state, actorId);
-        case 'BATTLE_COMMIT': return commitBattle(state, actorId, c.cardIds, ctx.now, ctx.random);
+        case 'BATTLE_COMMIT': {
+            const pendingId = pendingFor(state, actorId, c.battleId);
+            return pendingId
+                ? onPendingBattle(state, pendingId, s => commitBattle(s, actorId, c.cardIds, ctx.now, ctx.random))
+                : commitBattle(state, actorId, c.cardIds, ctx.now, ctx.random);
+        }
         case 'ACTIVATE_MISSION': return activateMission(state, actorId, c as MissionInput, ctx);
         case 'GENERATE_NUCLEAR_DESIGN': return generateNuclearDesign(state, actorId, c.regionId, c.techId, c.rawId, ctx);
         case 'EXTRACT_MINERAL': return extractMineral(state, actorId, c.regionId, c, ctx);

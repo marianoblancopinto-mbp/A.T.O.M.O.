@@ -46,6 +46,8 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const productionRound = roundPhase === 'PRODUCTION' ? state.gameDate.getFullYear() : null;
     const [hiddenRound, setHiddenRound] = useState<number | null>(null);
     const productionHidden = hiddenRound !== null && hiddenRound === productionRound;
+    // Ofensivas por correspondencia que esperan mi defensa: se responden de a una.
+    const myDefenses = (state.pendingDefenses ?? []).filter(b => String(b.defender.id) === String(multiplayer.playerId));
 
     // Animación final: recolorea el mapa SÓLO en pantalla (no toca el estado del servidor).
     const [animatedOwners, setAnimatedOwners] = useState<Record<string, string | number | null>>({});
@@ -138,6 +140,9 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             {battleState?.isActive && (battleState.phase === 'ATTACKER_COMMIT' || battleState.phase === 'DEFENDER_COMMIT'
                 ? <CommittedBattle battle={battleState} />
                 : <BattleOverlay battleState={battleState} onOpenInventory={() => openInventory()} />)}
+            {!spectator && !battleState?.isActive && myDefenses.length > 0 && (
+                <CommittedBattle key={myDefenses[0].id} battle={myDefenses[0]} pending={{ index: 1, total: myDefenses.length }} />
+            )}
             {!spectator && <BattleReportView />}
 
             {/* Origen del ataque */}

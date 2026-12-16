@@ -11,13 +11,16 @@
  *  - turn:       el turno termina solo; un ataque sin comprometer se cancela.
  *  - defense:    el sistema elige la defensa y se resuelve la batalla.
  *
- * Mientras se espera una defensa, el reloj del turno del atacante se pausa.
+ * Las ofensivas que esperan defensa (`pendingDefenses`) tienen cada una su
+ * propio plazo y no pausan el turno del atacante, que sigue jugando. (Las
+ * partidas guardadas antes de eso pueden tener la defensa en `battleState`:
+ * ahí el reloj del turno se pausa como antes.)
  */
 
 import type { GameState } from '../game/state';
 import { advanceTurn } from './turn';
 import { expireTurnBonuses } from './actions';
-import { autoDefense, resolveCommitted, clearBattleNotices } from './committed';
+import { autoDefense, resolveCommitted, clearBattleNotices, onPendingBattle } from './committed';
 import { notify, currentPlayer, regionTitle } from './helpers';
 import type { Random } from './rng';
 
@@ -62,13 +65,26 @@ export function syncDeadline(prev: GameState | null, next: GameState, now: numbe
 /** Aplica todos los plazos vencidos hasta `now`. */
 export function applyDeadlines(state: GameState, now: number, random: Random): GameState {
     let s = state;
-    for (let guard = 0; guard < 500 && isAsync(s) && s.deadline && s.deadline.at <= now && !s.winner && !s.gameOver; guard++) {
-        const at = s.deadline.at;
+    for (let guard = 0; guard < 500 && isAsync(s) && !s.winner && !s.gameOver; guard++) {
+        // La próxima ofensiva pendiente vencida, si vence antes que el plazo general.
+        const due = (s.pendingDefenses ?? [])
+            .filter(b => (b.defenseDeadlineAt ?? Infinity) <= now)
+            .sort((a, b) => a.defenseDeadlineAt! - b.defenseDeadlineAt!)[0];
+        const mainDue = !!s.deadline && s.deadline.at <= now;
+        if (!due && !mainDue) break;
+        if (due && (!mainDue || due.defenseDeadlineAt! <= s.deadline!.at)) {
+            const at = due.defenseDeadlineAt!;
+            const noticed = notify(s, { type: 'NEUTRALIZED', title: 'DEFENSA AUTOMÁTICA', message: `${due.defender.name} no respondió a tiempo: el mando local organizó la defensa de ${regionTitle(due.targetRegionId)}.`, color: '#ffcc00' });
+            const r = onPendingBattle(noticed, due.id, b => ({ ok: true, state: resolveCommitted(b, autoDefense(b.battleState!), true, at, random) }));
+            s = r.ok ? r.state : { ...s, pendingDefenses: (s.pendingDefenses ?? []).filter(b => b.id !== due.id) };
+            continue;
+        }
+        const at = s.deadline!.at;
         const prev = s;
-        if (s.deadline.kind === 'production') {
+        if (s.deadline!.kind === 'production') {
             s = { ...s, roundPhase: 'ACTION', productionReadyIds: [] };
             s = notify(s, { type: 'NEUTRALIZED', title: 'PRETURNO CERRADO', message: 'Venció el plazo de producción: empieza la ronda de acciones.', color: '#ffcc00' });
-        } else if (s.deadline.kind === 'defense' && s.battleState?.phase === 'DEFENDER_COMMIT') {
+        } else if (s.deadline!.kind === 'defense' && s.battleState?.phase === 'DEFENDER_COMMIT') {
             const b = s.battleState;
             s = notify(s, { type: 'NEUTRALIZED', title: 'DEFENSA AUTOMÁTICA', message: `${b.defender.name} no respondió a tiempo: el mando local organizó la defensa de ${regionTitle(b.targetRegionId)}.`, color: '#ffcc00' });
             s = resolveCommitted(s, autoDefense(b), true, at, random);

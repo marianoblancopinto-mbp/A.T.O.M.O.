@@ -218,7 +218,11 @@ export function kickPlayer(state: GameState, actorId: unknown, targetId: unknown
 
     const kickedIdx = state.players.findIndex(p => sameId(p.id, kicked.id));
     const turnOrder = state.turnOrder.filter(i => i !== kickedIdx);
-    let next: GameState = { ...state, players, owners, battleState, turnOrder };
+    // Las ofensivas que esperaban defensa y lo involucran se anulan.
+    const dropped = (state.pendingDefenses ?? []).filter(b => sameId(b.attacker.id, kicked.id) || sameId(b.defender.id, kicked.id));
+    const pendingDefenses = (state.pendingDefenses ?? []).filter(b => !dropped.includes(b));
+    let next: GameState = { ...state, players, owners, battleState, turnOrder, pendingDefenses };
+    next = { ...next, notifications: next.notifications.filter(n => !(n.whileBattle && n.battleId && dropped.some(b => b.id === n.battleId))) };
 
     if (sameId(currentPlayer(state)?.id, kicked.id)) {
         const pos = turnOrder.length ? state.turnOrderIndex % turnOrder.length : 0;

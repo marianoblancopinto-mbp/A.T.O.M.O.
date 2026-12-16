@@ -8,6 +8,12 @@
  *     se le vence el plazo).
  *  4. Se resuelven las 3 rondas de una vez y se publica un informe.
  *
+ * Ataques en paralelo: cuando el atacante compromete y el defensor es un
+ * jugador, la batalla pasa a `pendingDefenses` con su propio plazo y el
+ * atacante sigue su turno (puede lanzar más ofensivas). Cada defensor las
+ * responde cuando puede, de a una. Un país sólo puede estar en una ofensiva
+ * pendiente a la vez (como origen o como destino).
+ *
  * Puntaje (igual que en vivo): atacante = tier + bonus; defensor = tier sólo si
  * coincide el regimiento + bonus de terreno. El empate es del defensor.
  */
@@ -65,15 +71,49 @@ export function autoDefense(b: BattleState): Card[] {
  * Borra los avisos que sólo valían mientras había una batalla abierta. Sin
  * esto, "OFENSIVA EN CURSO" seguía en pantalla después del informe.
  */
-export function clearBattleNotices(state: GameState): GameState {
-    if (!state.notifications.some(n => n.whileBattle)) return state;
-    const notifications = state.notifications.filter(n => !n.whileBattle);
-    return { ...state, notifications };
+export function clearBattleNotices(state: GameState, battleId?: string): GameState {
+    const stale = (n: GameState['notifications'][number]) => !!n.whileBattle && (battleId ? n.battleId === battleId : !n.battleId);
+    if (!state.notifications.some(stale)) return state;
+    return { ...state, notifications: state.notifications.filter(n => !stale(n)) };
+}
+
+/** Países comprometidos en ofensivas que esperan defensa (origen o destino). */
+export function pendingFronts(state: GameState): Set<string> {
+    return new Set((state.pendingDefenses ?? []).flatMap(b => [b.attackSourceId, b.targetRegionId]));
+}
+
+/**
+ * Ejecuta `fn` sobre una ofensiva pendiente como si fuera LA batalla en curso
+ * (así se reusan commitBattle y useBattleSupplies), y después la devuelve a la
+ * lista, o la saca si se resolvió. La batalla en curso real queda intacta.
+ */
+export function onPendingBattle(state: GameState, battleId: unknown, fn: (s: GameState) => EngineResult): EngineResult {
+    const list = state.pendingDefenses ?? [];
+    const pending = list.find(b => b.id === battleId);
+    if (!pending) return fail('Esa ofensiva ya se resolvió.');
+    const result = fn({ ...state, battleState: pending });
+    if (!result.ok) return result;
+    const after = result.state.battleState;
+    const pendingDefenses = after
+        ? list.map(b => (b.id === battleId ? after : b))
+        : list.filter(b => b.id !== battleId);
+    return ok({ ...result.state, battleState: state.battleState, pendingDefenses });
 }
 
 /** Resuelve las 3 rondas, aplica la conquista y deja un informe. Cierra la batalla. */
 export function resolveCommitted(state: GameState, defense: Card[], autoDefended: boolean, now: number, random: Random): GameState {
     const b = state.battleState!;
+    // Si mientras esperaba la defensa cambió el frente (p. ej. se expulsó a un jugador), la ofensiva se anula.
+    const holder = state.owners[b.targetRegionId];
+    const targetHeld = b.defender.id === NEUTRAL_AI_ID ? holder == null : sameId(holder, b.defender.id);
+    if (!targetHeld || !sameId(state.owners[b.attackSourceId], b.attacker.id)) {
+        return notify({ ...clearBattleNotices(state, b.id), battleState: null }, {
+            type: 'NEUTRALIZED',
+            title: 'OFENSIVA ANULADA',
+            message: `La ofensiva de ${b.attacker.name} sobre ${regionTitle(b.targetRegionId)} se anuló: el frente cambió antes de la defensa.`,
+            color: '#ffcc00',
+        });
+    }
     const attack = b.attackerCommit!;
     const clashes = attack.map((att, i) => {
         const def = defense[i] ?? null;
@@ -96,7 +136,7 @@ export function resolveCommitted(state: GameState, defense: Card[], autoDefended
     };
 
     let next: GameState = {
-        ...clearBattleNotices(state),
+        ...clearBattleNotices(state, b.id),
         battleState: null,
         battleReports: [...state.battleReports, report].slice(-MAX_REPORTS),
     };
@@ -142,14 +182,21 @@ export function commitBattle(state: GameState, actorId: unknown, cardIds: unknow
         if (b.defender.id === NEUTRAL_AI_ID) {
             return ok(resolveCommitted(next, autoDefense(committed), true, now, random));
         }
-        return ok(notify(next, {
-            type: 'NUCLEAR_ALERT',
+        const notice = {
+            type: 'NUCLEAR_ALERT' as const,
             title: 'OFENSIVA EN CURSO',
             message: `${b.attacker.name} ataca ${regionTitle(b.targetRegionId)} desde ${regionTitle(b.attackSourceId)}. Organizá la defensa.`,
             color: '#ff4444',
             targetPlayerId: b.defender.id,
             whileBattle: true,
-        }));
+            battleId: b.id,
+        };
+        // Correspondencia: la ofensiva queda esperando la defensa y el atacante sigue su turno.
+        if (b.id && state.settings.pace === 'async') {
+            const waiting: BattleState = { ...committed, defenseDeadlineAt: now + state.settings.turnMinutes * 60_000 };
+            return ok(notify({ ...state, battleState: null, pendingDefenses: [...(state.pendingDefenses ?? []), waiting] }, notice));
+        }
+        return ok(notify(next, notice));
     }
 
     if (b.phase === 'DEFENDER_COMMIT') {

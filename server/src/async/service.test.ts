@@ -128,7 +128,7 @@ for (const [name, makeStore] of [
             expect(again.version).toBe(v.version);
         });
 
-        it('una ronda completa: ataque, defensa a mano, defensa y turno vencidos', async () => {
+        it('una ronda completa: ataques en paralelo, defensa a mano, defensa y turno vencidos', async () => {
             const MIN = 60_000;
             const c = clock();
             const { svc, id, ana, beto } = await lobby(makeStore(), c);
@@ -154,30 +154,29 @@ for (const [name, makeStore] of [
                 throw new Error('sin ataques');
             };
 
-            // Defensa a mano: el aviso aparece para el defensor y se va al resolver.
+            // Dos ofensivas seguidas: el atacante no espera al defensor.
             await attack();
-            expect((await st(def)).battleState!.phase).toBe('DEFENDER_COMMIT');
-            expect(await enCurso(def)).toBe(true);
-            const reports = (await st(def)).battleReports.length;
-            const dHand = (await st(def)).battleState!.defenderHand;
-            await svc.command(id, def, { type: 'BATTLE_COMMIT', cardIds: dHand.slice(0, 3).map(x => x.id) });
+            await attack();
             s = await st(def);
             expect(s.battleState).toBeNull();
-            expect(s.battleReports.length).toBe(reports + 1);
-            expect(await enCurso(def)).toBe(false);
-
-            // Defensa vencida: el sistema defiende solo al pasar el plazo.
-            await attack();
+            expect(s.pendingDefenses).toHaveLength(2);
             expect(await enCurso(def)).toBe(true);
+
+            // Defensa a mano de la primera.
+            const reports = s.battleReports.length;
+            const first = s.pendingDefenses[0];
+            await svc.command(id, def, { type: 'BATTLE_COMMIT', battleId: first.id, cardIds: first.defenderHand.slice(0, 3).map(x => x.id) });
+            s = await st(def);
+            expect(s.pendingDefenses).toHaveLength(1);
+            expect(s.battleReports.length).toBe(reports + 1);
+            expect(await enCurso(def)).toBe(true);
+
+            // La segunda vence: el sistema defiende solo y el turno pasa al otro jugador.
             c.advance(61 * MIN);
             s = await st(def);
-            expect(s.battleState).toBeNull();
+            expect(s.pendingDefenses).toHaveLength(0);
             expect(s.battleReports.at(-1)!.autoDefense).toBe(true);
             expect(await enCurso(def)).toBe(false);
-
-            // Turno vencido: pasa al otro jugador sin que nadie toque nada.
-            c.advance(61 * MIN);
-            s = await st(atk);
             expect(String(s.players[s.currentPlayerIndex].id)).not.toBe(me);
         });
 
