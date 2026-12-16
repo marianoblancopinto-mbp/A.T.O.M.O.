@@ -39,6 +39,10 @@ export interface PlayerRef {
 }
 
 export interface BattleState {
+    /** Identifica la batalla (correspondencia: hay varias esperando defensa a la vez). */
+    id?: string;
+    /** Correspondencia: cuándo vence el plazo del defensor (batallas en `pendingDefenses`). */
+    defenseDeadlineAt?: number;
     isActive: boolean;
     attacker: PlayerRef;
     defender: PlayerRef;

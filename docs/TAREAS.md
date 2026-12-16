@@ -264,4 +264,17 @@ tarea nueva (T10, T11…), con el mismo formato.
   `END_GAME`. En la sala: "Volver al menú" para todos y "Cancelar partida" para el anfitrión. En
   el juego, "Terminar la partida para todos" con confirmación. Abrir una partida cancelada vuelve
   al menú con un aviso, en vez de quedarse cargando.
+- **Estado:** hecho (PR #18).
+
+### T17 — Correspondencia: varios ataques en un mismo turno
+- **Rol:** motor y cliente. Pedido de Mariano (2026-12-16): "si yo estoy jugando mi turno y sé que
+  la persona no me va a contestar hasta dentro de varias horas, quiero poder lanzarle varios
+  ataques y que después lo responda todos él".
+- **Qué:** al comprometer sus 3 cartas contra un jugador, la ofensiva pasa a
+  `state.pendingDefenses` con su propio plazo (`defenseDeadlineAt` = ahora + tiempo de turno) y el
+  atacante sigue jugando: su reloj no se pausa. El defensor responde cada una por su `battleId`,
+  en cualquier orden y aunque no sea su turno; si no responde, se defiende sola al vencer su plazo.
+  Un país con una ofensiva pendiente no puede ser origen ni blanco de otra. Si el frente cambió de
+  dueño antes de resolverse, la ofensiva se anula. Expulsar a un jugador anula las suyas. En vivo
+  no cambia.
 - **Estado:** en PR.

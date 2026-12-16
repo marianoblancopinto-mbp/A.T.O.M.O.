@@ -24,10 +24,10 @@ export const useGameActions = () => {
         attack: (sourceId: string, targetId: string) => send({ type: 'ATTACK', sourceId, targetId }),
         playBattleCard: (cardId: string) => send({ type: 'BATTLE_PLAY_CARD', cardId }),
         nextBattleRound: () => send({ type: 'BATTLE_NEXT_ROUND' }),
-        useBattleSupplies: (supplyIds: string[]) => send({ type: 'BATTLE_USE_SUPPLIES', supplyIds }),
+        useBattleSupplies: (supplyIds: string[], battleId?: string) => send({ type: 'BATTLE_USE_SUPPLIES', supplyIds, ...(battleId ? { battleId } : {}) }),
         closeBattle: () => send({ type: 'BATTLE_CLOSE' }),
         /** Correspondencia: comprometer 3 cartas en orden (atacante o defensor). */
-        commitBattle: (cardIds: string[]) => send({ type: 'BATTLE_COMMIT', cardIds }),
+        commitBattle: (cardIds: string[], battleId?: string) => send({ type: 'BATTLE_COMMIT', cardIds, ...(battleId ? { battleId } : {}) }),
 
         // Misiones
         activateMission: (input: Omit<MissionInput, 'missionId'> & { missionId: string }) =>

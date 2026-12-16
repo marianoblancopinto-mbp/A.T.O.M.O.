@@ -16,15 +16,19 @@ const ROUNDS = 3;
  * Batalla por correspondencia: cada uno compromete 3 cartas en orden.
  * El defensor ve el regimiento de cada ronda del ataque, pero no su tier.
  * Como la espera puede durar horas, la pantalla se puede minimizar.
+ * Una ofensiva que ya espera al defensor (`pending`) se responde por su id:
+ * el atacante pudo lanzar varias en el mismo turno.
  */
-export const CommittedBattle: React.FC<{ battle: BattleState }> = ({ battle: b }) => {
+export const CommittedBattle: React.FC<{ battle: BattleState; pending?: { index: number; total: number } }> = ({ battle: b, pending }) => {
     const { state, multiplayer } = useGameContext();
     const actions = useGameActions();
     const { myPlayer } = useMyPlayer();
     const [slots, setSlots] = useState<(Card | null)[]>([null, null, null]);
     const [minimized, setMinimized] = useState<string | null>(null);
     const [showSupplies, setShowSupplies] = useState(false);
-    const remaining = useCountdown(state.deadline?.at);
+    const remaining = useCountdown(b.defenseDeadlineAt ?? state.deadline?.at);
+    const battleId = b.defenseDeadlineAt ? b.id : undefined;
+    const count = pending && pending.total > 1 ? ` (${pending.index} de ${pending.total})` : '';
 
     const isAttacker = String(multiplayer.playerId) === String(b.attacker.id);
     const isDefender = String(multiplayer.playerId) === String(b.defender.id);
@@ -46,7 +50,7 @@ export const CommittedBattle: React.FC<{ battle: BattleState }> = ({ battle: b }
             <div className="ui-toasts" style={{ top: 'auto', bottom: 16 }} data-tone="danger">
                 <div className="ui-toast" data-tone="danger" role="status">
                     <div className="ui-toast__body">
-                        <div className="ui-toast__title">Batalla por {target}</div>
+                        <div className="ui-toast__title">Batalla por {target}{count}</div>
                         <div>{status}{remaining ? ` · vence en ${remaining}` : ''}</div>
                     </div>
                     <Button size="sm" variant={mustAct ? 'primary' : 'secondary'} onClick={() => setMinimized(null)}>Abrir</Button>
@@ -61,13 +65,13 @@ export const CommittedBattle: React.FC<{ battle: BattleState }> = ({ battle: b }
                 layer="screen"
                 tone="danger"
                 kicker={`${b.attacker.name} ataca desde ${regionTitle(b.attackSourceId)}${remaining ? ` · vence en ${remaining}` : ''}`}
-                title={`Batalla por ${target}`}
+                title={`Batalla por ${target}${count}`}
                 size="xl"
                 onClose={() => setMinimized(b.phase)}
                 footer={mustAct ? <>
                     <Button variant="ghost" onClick={() => setMinimized(b.phase)}>Seguir después</Button>
                     <Button onClick={() => setShowSupplies(true)}>Usar suministros</Button>
-                    <Button variant="primary" disabled={!ready} onClick={() => { actions.commitBattle(slots.map(s => s!.id)); setSlots([null, null, null]); }}>
+                    <Button variant="primary" disabled={!ready} onClick={() => { actions.commitBattle(slots.map(s => s!.id), battleId); setSlots([null, null, null]); }}>
                         {isAttacker ? 'Lanzar ofensiva' : 'Confirmar defensa'}
                     </Button>
                 </> : <Button variant="primary" onClick={() => setMinimized(b.phase)}>Seguir jugando</Button>}
@@ -113,7 +117,7 @@ export const CommittedBattle: React.FC<{ battle: BattleState }> = ({ battle: b }
                     playerColor={myPlayer.color}
                     playerIndex={myPlayer.id}
                     targetRegionId={isAttacker ? b.attackSourceId : b.targetRegionId}
-                    onConfirm={ids => { actions.useBattleSupplies([...ids]); setShowSupplies(false); }}
+                    onConfirm={ids => { actions.useBattleSupplies([...ids], battleId); setShowSupplies(false); }}
                     onOpenInventory={() => {}}
                 />
             )}

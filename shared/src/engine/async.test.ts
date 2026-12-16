@@ -62,8 +62,32 @@ describe('correspondencia: plazos', () => {
     });
 });
 
+function allAttacks(s: GameState) {
+    const me = cur(s), out: { sourceId: string; targetId: string }[] = [];
+    for (const t of Object.keys(s.owners)) {
+        if (String(s.owners[t]) !== other(s)) continue;
+        for (const src of validAttackSources(s, me, t)) out.push({ sourceId: src, targetId: t });
+    }
+    return out;
+}
+// Lanza y compromete una ofensiva; devuelve el estado nuevo.
+function launch(s: GameState, atk: { sourceId: string; targetId: string }, now = T0) {
+    const attacker = cur(s);
+    s = run(s, attacker, { type: 'ATTACK', ...atk }, now);
+    return run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.attackerHand.slice(0, 3).map(c => c.id) }, now);
+}
+// Busca dos ataques sobre frentes distintos (ningún país repetido).
+function twoAttacks(s: GameState) {
+    const all = allAttacks(s);
+    for (const a of all) for (const b of all) {
+        const ids = new Set([a.sourceId, a.targetId, b.sourceId, b.targetId]);
+        if (ids.size === 4) return [a, b];
+    }
+    throw new Error('sin dos frentes');
+}
+
 describe('correspondencia: combate comprometido', () => {
-    it('el atacante compromete 3 cartas y el defensor ve sólo los regimientos', () => {
+    it('el atacante compromete 3 cartas, sigue jugando y el defensor ve sólo los regimientos', () => {
         let s = toAction(newGame());
         const attacker = cur(s), defender = other(s);
         s = run(s, attacker, { type: 'ATTACK', ...anAttack(s) });
@@ -71,29 +95,34 @@ describe('correspondencia: combate comprometido', () => {
         expect(rejects(s, attacker, { type: 'BATTLE_COMMIT', cardIds: [s.battleState!.attackerHand[0].id] })).toMatch(/exactamente 3/);
         const ids = s.battleState!.attackerHand.slice(0, 3).map(c => c.id);
         s = run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: ids }, T0 + 10 * MIN);
-        expect(s.battleState!.phase).toBe('DEFENDER_COMMIT');
-        expect(s.deadline).toEqual({ kind: 'defense', at: T0 + 70 * MIN });
+        // La batalla queda esperando al defensor y el turno del atacante sigue con su reloj.
+        expect(s.battleState).toBeNull();
+        expect(s.pendingDefenses).toHaveLength(1);
+        expect(s.pendingDefenses[0].phase).toBe('DEFENDER_COMMIT');
+        expect(s.pendingDefenses[0].defenseDeadlineAt).toBe(T0 + 70 * MIN);
+        expect(s.deadline).toEqual({ kind: 'turn', at: T0 + 60 * MIN });
+        expect(cur(s)).toBe(attacker);
 
-        const vDef = projectFor(s, defender).battleState!;
+        const vDef = projectFor(s, defender).pendingDefenses[0];
         expect(vDef.attackerCommit).toBeNull();
         expect(vDef.incomingRegiments).toHaveLength(3);
         expect(vDef.attackerHand).toEqual([]);
-        expect(projectFor(s, attacker).battleState!.attackerCommit).toHaveLength(3);
+        expect(projectFor(s, attacker).pendingDefenses[0].attackerCommit).toHaveLength(3);
     });
 
-    it('al defender se resuelven las 3 rondas, queda un informe y el turno sigue con su tiempo', () => {
+    it('al defender se resuelven las 3 rondas y queda un informe', () => {
         let s = toAction(newGame());
         const attacker = cur(s), defender = other(s);
         const atk = anAttack(s);
         s = run(s, attacker, { type: 'ATTACK', ...atk });
         s = run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.attackerHand.slice(0, 3).map(c => c.id) }, T0 + 10 * MIN);
-        s = run(s, defender, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.defenderHand.slice(0, 3).map(c => c.id) }, T0 + 40 * MIN);
-        expect(s.battleState).toBeNull();
+        const b = s.pendingDefenses[0];
+        s = run(s, defender, { type: 'BATTLE_COMMIT', battleId: b.id, cardIds: b.defenderHand.slice(0, 3).map(c => c.id) }, T0 + 40 * MIN);
+        expect(s.pendingDefenses).toHaveLength(0);
         const r = s.battleReports.at(-1)!;
         expect(r.clashes).toHaveLength(3);
         expect(String(s.owners[atk.targetId])).toBe(r.winner === 'attacker' ? attacker : defender);
-        // Al atacante le quedaban 50 min de turno cuando empezó a esperar: se reanudan.
-        expect(s.deadline).toEqual({ kind: 'turn', at: T0 + 90 * MIN });
+        expect(s.deadline).toEqual({ kind: 'turn', at: T0 + 60 * MIN });
     });
 
     it('si el defensor no responde, defiende el sistema', () => {
@@ -102,7 +131,7 @@ describe('correspondencia: combate comprometido', () => {
         s = run(s, attacker, { type: 'ATTACK', ...anAttack(s) });
         s = run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.attackerHand.slice(0, 3).map(c => c.id) });
         s = applyDeadlines(s, T0 + 61 * MIN, seededRandom(2));
-        expect(s.battleState).toBeNull();
+        expect(s.pendingDefenses).toHaveLength(0);
         expect(s.battleReports.at(-1)!.autoDefense).toBe(true);
     });
 
@@ -115,11 +144,12 @@ describe('correspondencia: combate comprometido', () => {
         s = run(s, attacker, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.attackerHand.slice(0, 3).map(c => c.id) });
         expect(enCurso(s, defender)).toBe(true);
         expect(enCurso(s, attacker)).toBe(false);
-        const resolved = run(s, defender, { type: 'BATTLE_COMMIT', cardIds: s.battleState!.defenderHand.slice(0, 3).map(c => c.id) });
+        const b = s.pendingDefenses[0];
+        const resolved = run(s, defender, { type: 'BATTLE_COMMIT', battleId: b.id, cardIds: b.defenderHand.slice(0, 3).map(c => c.id) });
         expect(enCurso(resolved, defender)).toBe(false);
         // Defensa automática por plazo vencido.
         const auto = applyDeadlines(s, T0 + 61 * MIN, seededRandom(2));
-        expect(auto.battleState).toBeNull();
+        expect(auto.pendingDefenses).toHaveLength(0);
         expect(enCurso(auto, defender)).toBe(false);
         expect(projectFor(auto, defender).notifications.some(n => n.title === 'DEFENSA AUTOMÁTICA')).toBe(true);
     });
@@ -141,5 +171,94 @@ describe('correspondencia: combate comprometido', () => {
         s = toAction(s);
         s = run(s, cur(s), { type: 'ATTACK', ...anAttack(s) });
         expect(s.battleState!.phase).toBe('ATTACKER_SELECTION');
+    });
+});
+
+describe('correspondencia: ataques en paralelo', () => {
+    // Una partida con mucho territorio enemigo en la frontera para tener varios frentes.
+    function setup() {
+        for (let seed = 1; seed < 60; seed++) {
+            const s = toAction(newGame(seed));
+            try { twoAttacks(s); return s; } catch { /* probar otra semilla */ }
+        }
+        throw new Error('ninguna semilla con dos frentes');
+    }
+
+    it('lanza dos ofensivas en un mismo turno sin esperar al defensor', () => {
+        let s = setup();
+        const attacker = cur(s), defender = other(s);
+        const [a, b] = twoAttacks(s);
+        s = launch(s, a, T0 + 5 * MIN);
+        s = launch(s, b, T0 + 15 * MIN);
+        expect(s.pendingDefenses).toHaveLength(2);
+        expect(new Set(s.pendingDefenses.map(p => p.id)).size).toBe(2);
+        expect(s.pendingDefenses.map(p => p.defenseDeadlineAt)).toEqual([T0 + 65 * MIN, T0 + 75 * MIN]);
+        expect(cur(s)).toBe(attacker);
+        // El defensor ve las dos.
+        expect(projectFor(s, defender).pendingDefenses).toHaveLength(2);
+    });
+
+    it('un frente con una ofensiva pendiente no se puede volver a atacar', () => {
+        let s = setup();
+        const attacker = cur(s);
+        const [a] = twoAttacks(s);
+        s = launch(s, a);
+        expect(validAttackSources(s, attacker, a.targetId)).toEqual([]);
+        expect(rejects(s, attacker, { type: 'ATTACK', ...a })).toMatch(/ofensiva/i);
+    });
+
+    it('el defensor responde cada una cuando puede, en cualquier orden', () => {
+        let s = setup();
+        const defender = other(s);
+        const [a, b] = twoAttacks(s);
+        s = launch(s, a);
+        s = launch(s, b);
+        s = run(s, cur(s), { type: 'END_TURN' }, T0 + 20 * MIN);
+        expect(cur(s)).toBe(defender);
+        expect(s.pendingDefenses).toHaveLength(2);
+        const [p1, p2] = s.pendingDefenses;
+        s = run(s, defender, { type: 'BATTLE_COMMIT', battleId: p2.id, cardIds: p2.defenderHand.slice(0, 3).map(c => c.id) }, T0 + 25 * MIN);
+        expect(s.pendingDefenses.map(p => p.id)).toEqual([p1.id]);
+        s = run(s, defender, { type: 'BATTLE_COMMIT', battleId: p1.id, cardIds: p1.defenderHand.slice(0, 3).map(c => c.id) }, T0 + 30 * MIN);
+        expect(s.pendingDefenses).toHaveLength(0);
+        expect(s.battleReports).toHaveLength(2);
+    });
+
+    it('cada ofensiva sin respuesta se defiende sola cuando vence su propio plazo', () => {
+        let s = setup();
+        const [a, b] = twoAttacks(s);
+        s = launch(s, a, T0 + 5 * MIN);
+        s = launch(s, b, T0 + 30 * MIN);
+        s = applyDeadlines(s, T0 + 70 * MIN, seededRandom(2));
+        expect(s.pendingDefenses).toHaveLength(1);
+        expect(s.battleReports.filter(r => r.autoDefense)).toHaveLength(1);
+        s = applyDeadlines(s, T0 + 95 * MIN, seededRandom(2));
+        expect(s.pendingDefenses).toHaveLength(0);
+        expect(s.battleReports.filter(r => r.autoDefense)).toHaveLength(2);
+    });
+
+    it('si el anfitrión expulsa a un jugador, las ofensivas pendientes en que participa se anulan', () => {
+        let s = setup();
+        const [a, b] = twoAttacks(s);
+        s = launch(s, a);
+        s = launch(s, b);
+        // B es atacante o defensor de las dos (A es el anfitrión).
+        s = run(s, 'A', { type: 'KICK_PLAYER', playerId: 'B' });
+        expect(s.pendingDefenses).toHaveLength(0);
+        expect(s.notifications.some(n => n.title === 'OFENSIVA EN CURSO')).toBe(false);
+    });
+
+    it('nadie más ve las ofensivas pendientes ajenas', () => {
+        const three = [...seats, { playerId: 'C', name: 'Ceci' }];
+        let s = createGame(three, 'A', settings, seededRandom(7), T0);
+        for (const p of ['A', 'B', 'C']) s = run(s, p, { type: 'SET_PRODUCTION_READY', ready: true });
+        const me = cur(s);
+        const target = Object.keys(s.owners).find(t => String(s.owners[t]) !== me && s.owners[t] !== null && validAttackSources(s, me, t).length);
+        if (!target) return;
+        const def = String(s.owners[target]);
+        const outsider = ['A', 'B', 'C'].find(p => p !== me && p !== def)!;
+        s = launch(s, { sourceId: validAttackSources(s, me, target)[0], targetId: target });
+        expect(projectFor(s, def).pendingDefenses).toHaveLength(1);
+        expect(projectFor(s, outsider).pendingDefenses).toHaveLength(0);
     });
 });

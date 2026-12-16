@@ -38,6 +38,8 @@ export interface MissionNotification {
      * sentido cuando la batalla termina, así que el motor lo borra al cerrarla.
      */
     whileBattle?: boolean;
+    /** La batalla a la que se refiere el aviso (para borrar sólo el suyo al resolverse). */
+    battleId?: string;
 }
 
 export interface GameSettings {
@@ -112,6 +114,12 @@ export interface GameState {
     nextNotificationId: number;
 
     battleState: BattleState | null;
+    /**
+     * Correspondencia: ofensivas ya lanzadas que esperan la defensa. Se juegan en
+     * paralelo: el atacante sigue su turno (y puede lanzar más) y cada defensor
+     * responde cuando puede, con su propio plazo.
+     */
+    pendingDefenses: BattleState[];
 
     proxyWarCountry: string;
 
@@ -165,6 +173,7 @@ export const initialState: GameState = {
     notification: null,
     nextNotificationId: 1,
     battleState: null,
+    pendingDefenses: [],
     proxyWarCountry: 'País Desconocido',
     winner: null,
     endgameChoice: null,
