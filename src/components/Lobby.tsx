@@ -39,7 +39,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
         updateSettings,
         pace,
         personalLink,
+        cancelGame,
+        leaveGame,
     } = useMultiplayerContext();
+    const [confirmCancel, setConfirmCancel] = useState(false);
     const account = useAccount();
     const [authMode, setAuthMode] = useState<'login' | 'create'>('login');
     const [aliasInput, setAliasInput] = useState('');
@@ -197,6 +200,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                         ) : (
                             <p className="ui-note">Esperando que el anfitrión inicie la operación…</p>
                         )}
+                        <div className="ui-row" style={{ marginTop: 12, justifyContent: 'space-between' }}>
+                            <Button size="sm" variant="ghost" onClick={() => { leaveGame(); window.location.assign(window.location.pathname + window.location.search); }}>Volver al menú</Button>
+                            {isHost && cancelGame && (confirmCancel ? (
+                                <span className="ui-row">
+                                    <Button size="sm" variant="danger" onClick={() => { cancelGame(); setConfirmCancel(false); }}>Sí, cancelarla para todos</Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>No</Button>
+                                </span>
+                            ) : (
+                                <Button size="sm" variant="ghost" tone="danger" onClick={() => setConfirmCancel(true)}>Cancelar partida</Button>
+                            ))}
+                        </div>
                     </section>
                 </div>
 

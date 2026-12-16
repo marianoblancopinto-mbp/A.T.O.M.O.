@@ -85,12 +85,15 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                         )
                     ))}
                     {showEndConfirm ? (
-                        <div className="ui-row">
-                            <Button size="sm" variant="danger" onClick={() => { actions.endGame(); setShowEndConfirm(false); }}>Confirmar fin</Button>
-                            <Button size="sm" variant="ghost" onClick={() => setShowEndConfirm(false)}>Cancelar</Button>
+                        <div className="ui-stack" style={{ gap: 6 }}>
+                            <span className="ui-muted" style={{ fontSize: '0.8rem' }}>Termina para todos: nadie puede seguir jugándola.</span>
+                            <div className="ui-row">
+                                <Button size="sm" variant="danger" onClick={() => { actions.endGame(); setShowEndConfirm(false); }}>Sí, terminarla</Button>
+                                <Button size="sm" variant="ghost" onClick={() => setShowEndConfirm(false)}>No</Button>
+                            </div>
                         </div>
                     ) : (
-                        <Button size="sm" variant="ghost" tone="danger" block onClick={() => setShowEndConfirm(true)}>Finalizar partida</Button>
+                        <Button size="sm" tone="danger" block onClick={() => setShowEndConfirm(true)}>Terminar la partida para todos</Button>
                     )}
                 </div>
             )}

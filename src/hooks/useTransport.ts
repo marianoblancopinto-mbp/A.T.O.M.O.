@@ -48,6 +48,8 @@ export const useTransport = () => {
         createGame,
         joinGame,
         startGame: active.startGame,
+        /** Correspondencia: el anfitrión cancela la partida desde la sala (en juego se usa END_GAME). */
+        cancelGame: pace === 'async' ? corr.endGame : null,
         updateSettings: active.updateSettings,
         sendCommand: active.sendCommand,
         leaveGame: active.leaveGame,

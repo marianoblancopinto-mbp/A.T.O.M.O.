@@ -18,3 +18,4 @@
 - 2026-12-16 — claude/project-thread-fifihu — T13: pantalla de entrada (iniciar sesión / crear cuenta) en `Lobby.tsx`, `useAccount.ts`; Correspondencia pasa a `sessionStorage` (no entra solo al abrir el navegador); «Tus partidas» viene del servidor.
 - 2026-12-16 — claude/project-thread-fifihu — T14: inventario y catálogos agrupados por tipo de suministro.
 - 2026-12-16 — claude/project-thread-fifihu — T15: ventana de producción minimizable (`ProductionBar`, clase `.production-bar`).
+- 2026-12-16 — claude/project-thread-fifihu — T16: Volver al menú y Cancelar partida en la sala; partida cancelada vuelve al menú con aviso.
