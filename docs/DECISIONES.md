@@ -40,3 +40,9 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   pasan los chequeos: *"Yes, from now on"*. El lead mergea sin pedir permiso, con una rama y un PR
   por arreglo, y le cuenta a Mariano qué mergeó. Lo que está fuera del repo (Vercel, Render, la
   base de datos) sigue necesitando su palabra. El estándar común (regla 7) no se toca desde acá.
+- **D11 (2026-12-16, Mariano).** Después de una partida de prueba por Correspondencia: *"lo más
+  fácil va a ser hacer un esquema tipo por usuarios y contraseñas, pero que no sean usuarios y
+  contraseñas. Siempre va a ser un alias y pongámosle un pin… si vos pones bien el alias y el pin,
+  puedes entrar en el asiento que estaba ocupando ese jugador en tal o cual partida."* Que se lo
+  puedan robar no es un riesgo por ahora. El alias y el PIN valen por partida (T13); los enlaces
+  personales siguen andando. Reemplaza la propuesta de D9.

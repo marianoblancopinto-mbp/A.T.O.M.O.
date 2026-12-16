@@ -14,8 +14,8 @@ const err = async (p: Promise<unknown>) => { try { await p; } catch (e) { return
 
 async function lobby(store: GameStore = new MemoryStore(), c = clock()) {
     const svc = new AsyncGameService(store, c);
-    const host = await svc.create('Ana', { turnMinutes: 60 });
-    const guest = await svc.join(host.view.gameId, 'Beto');
+    const host = await svc.create('Ana', { turnMinutes: 60 }, '1111');
+    const guest = await svc.join(host.view.gameId, 'Beto', '2222');
     return { svc, c, id: host.view.gameId, ana: host.token, beto: guest.token };
 }
 
@@ -45,6 +45,29 @@ for (const [name, makeStore] of [
             expect(theirs(va)).toBeNull();
             expect(mine(vb)).toBeTruthy();
             expect(theirs(vb)).toBeNull();
+        });
+
+        it('alias y PIN: se elige al entrar y con él se recupera el asiento', async () => {
+            const { svc, id, ana, beto } = await lobby(makeStore());
+            expect((await err(svc.join(id, 'Caro', '12'))).status).toBe(400);
+            expect((await err(svc.join(id, 'Caro', undefined))).status).toBe(400);
+            expect((await err(svc.create('Dani', {}, 'abcd'))).status).toBe(400);
+            await svc.start(id, ana);
+            // Beto vuelve desde otro dispositivo: mismo alias (sin importar mayúsculas ni acentos) y su PIN.
+            const back = await svc.join(id, ' béto ', '2222');
+            expect(back.view.phase).toBe('playing');
+            const original = await svc.get(id, beto);
+            expect(back.view.you.playerId).toBe(original.you.playerId);
+            // Los dos dispositivos siguen andando, y el enlace personal de antes también.
+            expect((await svc.get(id, back.token)).you.playerId).toBe(original.you.playerId);
+            // PIN equivocado o alias de otro: no entra.
+            expect((await err(svc.join(id, 'Beto', '1111'))).status).toBe(403);
+            expect((await err(svc.join(id, 'Ana', '2222'))).status).toBe(403);
+            // Un alias nuevo no puede sumarse a una partida empezada.
+            expect((await err(svc.join(id, 'Caro', '3333'))).status).toBe(409);
+            // El anfitrión recupera su asiento y sigue siendo anfitrión.
+            const host = await svc.join(id, 'ana', '1111');
+            expect(host.view.you.isHost).toBe(true);
         });
 
         it('rechaza credenciales ajenas o inventadas', async () => {
@@ -142,7 +165,7 @@ for (const [name, makeStore] of [
 describe('rutas HTTP', () => {
     it('crea, consulta y rechaza rutas desconocidas', async () => {
         const svc = new AsyncGameService(new MemoryStore(), clock());
-        const created = await handleApi(svc, { method: 'POST', path: '/api/games', body: { name: 'Ana' } });
+        const created = await handleApi(svc, { method: 'POST', path: '/api/games', body: { name: 'Ana', pin: '1234' } });
         expect(created.status).toBe(201);
         const { token, view } = created.body as any;
         const got = await handleApi(svc, { method: 'GET', path: `/api/games/${view.gameId}`, token, body: {} });

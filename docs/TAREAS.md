@@ -219,3 +219,16 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Estado:** terminada (PR #10). En el sitio, partida `c86abjvmg` (plazo 10 min): ataque eligiendo el
   país, defensa a mano (aparece el informe y el aviso "OFENSIVA EN CURSO" se va) y defensa vencida
   (el sistema defiende solo y el turno sigue).
+
+### T13 — Entrar con alias y PIN en Correspondencia
+- **Rol:** servidor y cliente. Pedido de Mariano (D11).
+- **Por qué:** después de una partida de prueba, Mariano pidió un esquema tipo usuario y
+  contraseña sin datos del jugador: un alias y un PIN que devuelvan el asiento en esa partida.
+- **Qué:** al crear o unirse a una partida por Correspondencia se elige un PIN de 4 a 6 números
+  (se guarda sólo su huella). Quien vuelve a "Unirse" con el código, el mismo alias (sin importar
+  mayúsculas, acentos ni espacios) y el PIN recupera su asiento, aunque la partida ya haya
+  empezado. Cada dispositivo recibe su propia llave (hasta 8). Los enlaces personales siguen
+  andando; los asientos de antes no tienen PIN y entran sólo por enlace.
+- **Terminada cuando:** tests en `server/src/async/service.test.ts` (PIN faltante o inválido,
+  vuelta con alias y PIN, PIN equivocado, alias nuevo con la partida empezada).
+- **Estado:** en PR.

@@ -13,6 +13,7 @@ import {
 import type { GameStore, StoredGame } from './store';
 import {
     hashToken, newToken, newPlayerId, newGameId, serializeState, deserializeState,
+    isValidPin, hashPin, sameAlias,
     type AsyncGameRecord, type AsyncSeat,
 } from './record';
 
@@ -37,6 +38,13 @@ const cleanName = (v: unknown) =>
     (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24) : '') || 'Comandante';
 
 const MAX_RETRIES = 4;
+/** Cuántos dispositivos extra puede tener un asiento (al pasarse, se olvida el más viejo). */
+const MAX_EXTRA_TOKENS = 8;
+
+function requirePin(pin: unknown): string {
+    if (!isValidPin(pin)) throw new ApiError(400, 'Elegí un PIN de 4 a 6 números.');
+    return pin;
+}
 
 export class AsyncGameService {
     constructor(private store: GameStore, private clock: Clock = systemClock) {}
@@ -53,7 +61,7 @@ export class AsyncGameService {
     private seatFor(record: AsyncGameRecord, token: unknown): AsyncSeat {
         if (typeof token !== 'string' || token.length < 16) throw new ApiError(401, 'Falta tu credencial de jugador.');
         const h = hashToken(token);
-        const seat = record.seats.find(s => s.tokenHash === h);
+        const seat = record.seats.find(s => s.tokenHash === h || s.tokenHashes?.includes(h));
         if (!seat) throw new ApiError(403, 'Credencial inválida para esta partida.');
         return seat;
     }
@@ -99,14 +107,16 @@ export class AsyncGameService {
 
     // ------------------------------------------------------------ operaciones
 
-    async create(name: unknown, settings: unknown) {
+    async create(name: unknown, settings: unknown, pin: unknown) {
+        const code = requirePin(pin);
         const playerId = newPlayerId();
         const token = newToken();
+        const id = newGameId();
         const base: GameSettings = { ...DEFAULT_SETTINGS, pace: 'async', proxyWarCountry: rollProxyWarCountry(this.clock.random) };
         const record: AsyncGameRecord = {
-            id: newGameId(),
+            id,
             phase: 'lobby',
-            seats: [{ playerId, name: cleanName(name), tokenHash: hashToken(token) }],
+            seats: [{ playerId, name: cleanName(name), tokenHash: hashToken(token), pinHash: hashPin(id, playerId, code) }],
             hostId: playerId,
             settings: { ...sanitizeSettings(settings, base), pace: 'async' },
             state: null,
@@ -116,16 +126,34 @@ export class AsyncGameService {
         return { token, view: this.view(record, record.seats[0], 1) };
     }
 
-    async join(id: string, name: unknown) {
+    /**
+     * Unirse con alias y PIN. Si el alias ya tiene asiento en la partida, es el
+     * mismo jugador volviendo (otro dispositivo, enlace perdido): con el PIN
+     * correcto recupera su asiento, aunque la partida ya haya empezado.
+     */
+    async join(id: string, name: unknown, pin: unknown) {
+        const code = requirePin(pin);
+        const alias = cleanName(name);
         const token = newToken();
-        const playerId = newPlayerId();
+        const newId = newPlayerId();
+        let seatId = newId;
         const { record, version } = await this.mutate(id, r => {
-            if (r.phase !== 'lobby') throw new ApiError(409, 'La partida ya empezó.');
+            const existing = r.seats.find(s => sameAlias(s.name, alias));
+            if (existing) {
+                if (!existing.pinHash) throw new ApiError(403, 'Ese asiento es de antes del PIN: entrá con tu enlace personal.');
+                if (existing.pinHash !== hashPin(r.id, existing.playerId, code)) {
+                    throw new ApiError(403, 'Ese alias ya está en esta partida y el PIN no coincide. Si sos vos, revisá el PIN; si no, elegí otro alias.');
+                }
+                seatId = existing.playerId;
+                existing.tokenHashes = [...(existing.tokenHashes ?? []), hashToken(token)].slice(-MAX_EXTRA_TOKENS);
+                return r;
+            }
+            if (r.phase !== 'lobby') throw new ApiError(409, 'La partida ya empezó: sólo pueden volver a entrar sus jugadores, con su alias y su PIN.');
             if (r.seats.length >= MAX_PLAYERS) throw new ApiError(409, 'La partida está completa.');
-            r.seats.push({ playerId, name: cleanName(name), tokenHash: hashToken(token) });
+            r.seats.push({ playerId: newId, name: alias, tokenHash: hashToken(token), pinHash: hashPin(r.id, newId, code) });
             return r;
         });
-        return { token, view: this.view(record, record.seats.find(s => s.playerId === playerId)!, version) };
+        return { token, view: this.view(record, record.seats.find(s => s.playerId === seatId)!, version) };
     }
 
     async get(id: string, token: unknown) {

@@ -7,7 +7,7 @@ import { MissionModal } from './shared/modals/MissionModal';
 import { SecondaryMissionsModal } from './shared/modals/SecondaryMissionsModal';
 import { GameSettingsModal } from './shared/modals/GameSettingsModal';
 import { Button, Option, Section } from '../ui/components';
-import { listSavedGames } from '../hooks/useAsyncGame';
+import { listSavedGames, isAsyncGameId } from '../hooks/useAsyncGame';
 import type { GamePace } from '../hooks/useTransport';
 
 const TURN_OPTIONS = [
@@ -49,6 +49,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
 
     const [playerName, setPlayerName] = useState('');
     const [joinGameId, setJoinGameId] = useState('');
+    const [pin, setPin] = useState('');
+    const pinOk = /^\d{4,6}$/.test(pin);
+    const PIN_HELP = 'Elegí un PIN de 4 a 6 números. Con tu nombre y ese PIN volvés a tu asiento desde cualquier dispositivo.';
     const [showRules, setShowRules] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
     const [showMission, setShowMission] = useState(false);
@@ -67,7 +70,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
     // Handle Create Game
     const handleCreate = async () => {
         if (!playerName) return alert('Ingresa tu nombre primero');
-        await createGame(playerName, newPace);
+        if (newPace === 'async' && !pinOk) return alert(PIN_HELP);
+        await createGame(playerName, newPace, undefined, newPace === 'async' ? pin : undefined);
     };
 
     // Handle Join Game
@@ -93,7 +97,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
             }
         }
 
-        await joinGame(targetId, playerName);
+        const isAsync = isAsyncGameId(targetId);
+        if (isAsync && !pinOk) return alert(PIN_HELP);
+        await joinGame(targetId, playerName, isAsync ? pin : undefined);
     };
 
     // React to Game Start
@@ -173,7 +179,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                                     }}>{copied ? 'Enlace copiado' : 'Copiar mi enlace personal'}</Button>
                                 </div>
                                 <p className="ui-muted" style={{ fontSize: '0.78rem', marginTop: 6 }}>
-                                    Con tu enlace personal abrís esta partida desde otro dispositivo. No lo compartas: es tu asiento.
+                                    Para volver desde otro dispositivo: poné el código de la partida, tu mismo nombre y tu PIN, y tocá «Unirse». El enlace personal también sirve. No compartas ninguno de los dos: son tu asiento.
                                 </p>
                             </Section>
                         )}
@@ -229,6 +235,16 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                                 value={joinGameId} onChange={e => setJoinGameId(e.target.value)} aria-label="Código de partida" />
                             <Button onClick={handleJoin} disabled={connecting}>{connecting ? '…' : 'Unirse'}</Button>
                         </div>
+                        {(newPace === 'async' || isAsyncGameId(joinGameId)) && (
+                            <div className="ui-stack" style={{ gap: 6 }}>
+                                <input className="ui-input" type="password" inputMode="numeric" autoComplete="off"
+                                    placeholder="PIN (4 A 6 NÚMEROS)" maxLength={6}
+                                    value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN" />
+                                <p className="ui-muted" style={{ fontSize: '0.78rem' }}>
+                                    En correspondencia tu nombre y un PIN son tu llave: con los dos volvés a tu asiento desde cualquier dispositivo, aunque la partida ya haya empezado. No uses datos personales.
+                                </p>
+                            </div>
+                        )}
                         {errorBox}
                     </div>
                 </section>

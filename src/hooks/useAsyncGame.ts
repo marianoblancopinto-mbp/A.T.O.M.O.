@@ -8,7 +8,8 @@
  *
  * Identidad: el servidor entrega un token por jugador. Se guarda en este
  * dispositivo y además se puede abrir en otro con el "enlace personal"
- * (/?partida=<id>#t=<token>).
+ * (/?partida=<id>#t=<token>), o desde cualquier dispositivo uniéndose otra vez
+ * con el código de la partida, el mismo alias y el PIN elegido al entrar.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -157,21 +158,21 @@ export const useAsyncGame = () => {
         apply(v);
     }, [apply]);
 
-    const createGame = useCallback(async (name: string, settings?: Partial<GameSettings>) => {
+    const createGame = useCallback(async (name: string, settings?: Partial<GameSettings>, pin?: string) => {
         setStatus('CONNECTING'); setError(null);
         try {
-            const { token, view: v } = await call('/games', { method: 'POST', body: { name, settings } });
+            const { token, view: v } = await call('/games', { method: 'POST', body: { name, settings, pin } });
             enter(token, v, `Partida de ${name}`);
             return v.gameId as string;
         } catch (e) { setError(errMsg(e)); setStatus('ERROR'); return null; }
     }, [enter]);
 
-    const joinGame = useCallback(async (id: string, name: string) => {
+    const joinGame = useCallback(async (id: string, name: string, pin?: string) => {
         id = id.trim();
         if (store.get(tokenKey(id))) return open(id); // ya tengo asiento en esa partida
         setStatus('CONNECTING'); setError(null);
         try {
-            const { token, view: v } = await call(`/games/${id}/join`, { method: 'POST', body: { name } });
+            const { token, view: v } = await call(`/games/${id}/join`, { method: 'POST', body: { name, pin } });
             enter(token, v, `Partida ${id}`);
             return true;
         } catch (e) { setError(errMsg(e)); setStatus('ERROR'); return false; }

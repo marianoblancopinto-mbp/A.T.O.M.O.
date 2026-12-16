@@ -16,3 +16,4 @@
 - 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
 - 2026-12-15 — claude/project-thread-fifihu — T1: `verificar.yml` (PR #9). T2: `/api/health` ok; crear En vivo falla al instante.
 - 2026-12-15 — claude/project-thread-fifihu — T12: test de una ronda completa por el servicio (ataque, defensa a mano, defensa y turno vencidos), en memoria y Postgres.
+- 2026-12-16 — claude/project-thread-fifihu — T13: PIN en crear/unirse (`record.ts` hashPin, sameAlias); volver con alias y PIN agrega una llave al asiento (`tokenHashes`, hasta 8).

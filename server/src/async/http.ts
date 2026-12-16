@@ -1,8 +1,9 @@
 /**
  * API HTTP de partidas por correspondencia.
  *
- *   POST /api/games                 { name, settings? }  → { token, view }   crea la partida (sos anfitrión)
- *   POST /api/games/:id/join        { name }             → { token, view }   tomar asiento en el lobby
+ *   POST /api/games                 { name, pin, settings? } → { token, view } crea la partida (sos anfitrión)
+ *   POST /api/games/:id/join        { name, pin }        → { token, view }   tomar asiento en el lobby, o
+ *                                                                            volver al tuyo (mismo alias y PIN)
  *   GET  /api/games/:id                                  → view              estado (aplica plazos vencidos)
  *   POST /api/games/:id/settings    { settings }         → view              sólo anfitrión, en el lobby
  *   POST /api/games/:id/start                            → view              sólo anfitrión
@@ -30,12 +31,12 @@ export async function handleApi(service: AsyncGameService, req: ApiRequest): Pro
         if (parts[0] !== 'games') throw new ApiError(404, 'Ruta inexistente.');
 
         const [, id, action] = parts;
-        if (!id && req.method === 'POST') return { status: 201, body: await service.create(body.name, body.settings) };
+        if (!id && req.method === 'POST') return { status: 201, body: await service.create(body.name, body.settings, body.pin) };
         if (!id) throw new ApiError(404, 'Ruta inexistente.');
         if (!action && req.method === 'GET') return { status: 200, body: await service.get(id, req.token) };
         if (req.method === 'POST') {
             switch (action) {
-                case 'join': return { status: 201, body: await service.join(id, body.name) };
+                case 'join': return { status: 201, body: await service.join(id, body.name, body.pin) };
                 case 'settings': return { status: 200, body: await service.updateSettings(id, req.token, body.settings) };
                 case 'start': return { status: 200, body: await service.start(id, req.token) };
                 case 'command': return { status: 200, body: await service.command(id, req.token, body.command) };
