@@ -90,6 +90,9 @@ tarea nueva (T10, T11…), con el mismo formato.
   lo confirma: "El modo en vivo todavía no está disponible en este sitio: falta conectar su
   servidor." Correspondencia publicada anda: partida `c3h5m275a` (2026-12-15), el preturno y un
   turno vencieron solos y la partida siguió.
+  2026-12-16: con el sí de Mariano, se agregó `VITE_SERVER_URL=atomo-server.onrender.com` en
+  Vercel (`atomo2100`, producción y previews) y se volvió a publicar; el servicio `atomo-server`
+  de Render ya existía. Falta probar En vivo de punta a punta en el sitio.
 
 ### T3 — Una partida completa hasta la victoria, en los dos modos
 - **Rol:** motor.
@@ -235,7 +238,7 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Terminada cuando:** tests en `server/src/async/service.test.ts` (alias repetido, PIN inválido,
   sin sesión, inicio de sesión, volver al asiento, cuenta nueva con la partida empezada, cerrar
   sesión) y la entrada probada en el sitio.
-- **Estado:** en PR (#15).
+- **Estado:** terminada (PR #15).
 
 ### T14 — Inventario ordenado por tipo
 - **Rol:** cliente. Pedido de Mariano (2026-12-16): "está como todo suelto ahora… las tecnologías
@@ -243,4 +246,13 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Qué:** en el inventario, suministros y tecnologías agrupados en Alimentos, Manufacturas y
   Energía; las materias primas, según el suministro para el que sirven. Dentro de cada grupo, por
   nombre. Los catálogos de Materias primas y Tecnologías, igual. El menú lateral no se toca.
+- **Estado:** terminada (PR #16).
+
+### T15 — Ver el mapa durante la fase de producción
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): "la ventana de producción sea como una cosa que
+  uno puede minimizar y maximizar… ver el mapa completo. Uno puede hacer clic en los países y ver
+  qué recursos tiene".
+- **Qué:** "Ver mapa" en la ventana de producción la minimiza a una franja sobre el mapa (listos,
+  Producir suministros, Estoy listo, Volver a producción). Con el mapa libre, tocar un país abre su
+  panel con recursos. En cada ronda nueva la ventana vuelve a abrirse.
 - **Estado:** en PR.

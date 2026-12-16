@@ -407,6 +407,15 @@ a { color: var(--cyan); }
   .sidebar__close { display: grid; }
 }
 
+/* Preturno minimizado: franja sobre el mapa para volver a producir */
+.production-bar {
+  position: relative; z-index: var(--z-hud);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 8px 16px 8px 64px;
+  background: rgba(2, 10, 2, 0.97); border-bottom: 1px solid var(--amber, var(--green));
+}
+.production-bar__text { flex: 1 1 220px; font-size: 0.85rem; }
+
 /* Panel inferior del país seleccionado */
 .region-panel {
   position: relative; z-index: var(--z-hud);

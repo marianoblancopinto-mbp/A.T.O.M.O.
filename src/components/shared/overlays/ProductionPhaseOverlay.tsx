@@ -4,10 +4,36 @@ import { useGameActions } from '../../../hooks/useGameActions';
 import { Modal, Section, Button } from '../../../ui/components';
 
 /**
- * PRETURNO — fase de producción simultánea al inicio de la ronda. Bloquea el
+ * PRETURNO — fase de producción simultánea al inicio de la ronda. Tapa el
  * mapa (capa "screen"); el inventario se abre por encima para producir.
+ * "Ver mapa" la minimiza a una franja (ProductionBar) para mirar el mapa y
+ * tocar países; "Volver a producción" la abre de nuevo.
  */
-export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; isSpectator?: boolean }> = ({ onOpenInventory, isSpectator = false }) => {
+function useReady() {
+    const { state, multiplayer } = useGameContext();
+    const localId = multiplayer.playerId;
+    const ready = new Set(state.productionReadyIds.map(String));
+    const active = state.players.filter(p => !p.isEliminated);
+    const localReady = !!localId && ready.has(String(localId));
+    return { ready, active, localReady, readyCount: active.filter(p => ready.has(String(p.id))).length };
+}
+
+export const ProductionBar: React.FC<{ onOpenInventory: () => void; onShow: () => void; isSpectator?: boolean }> = ({ onOpenInventory, onShow, isSpectator = false }) => {
+    const actions = useGameActions();
+    const { active, localReady, readyCount } = useReady();
+    return (
+        <div className="production-bar" role="region" aria-label="Fase de producción">
+            <span className="production-bar__text">
+                <strong>Fase de producción</strong> · {readyCount}/{active.length} listos · tocá un país para ver sus recursos
+            </span>
+            {!isSpectator && <Button size="sm" onClick={onOpenInventory}>Producir suministros</Button>}
+            {!isSpectator && <Button size="sm" variant={localReady ? 'secondary' : 'primary'} onClick={() => actions.setProductionReady(!localReady)}>{localReady ? 'Cancelar listo' : 'Estoy listo'}</Button>}
+            <Button size="sm" variant="ghost" onClick={onShow}>Volver a producción</Button>
+        </div>
+    );
+};
+
+export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onHide?: () => void; isSpectator?: boolean }> = ({ onOpenInventory, onHide, isSpectator = false }) => {
     const { state, multiplayer } = useGameContext();
     const actions = useGameActions();
     const localId = multiplayer.playerId;
@@ -21,7 +47,8 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; isS
             kicker={`Preturno · Año ${state.gameDate.getFullYear()}`}
             title="Fase de producción"
             size="md"
-            footer={isSpectator ? undefined : <>
+            footer={isSpectator ? (onHide && <Button variant="ghost" onClick={onHide}>Ver mapa</Button>) : <>
+                {onHide && <Button variant="ghost" onClick={onHide} title="Minimiza esta ventana para mirar el mapa completo y tocar países.">Ver mapa</Button>}
                 {multiplayer.isHost && (
                     <Button variant="ghost" tone="warn" onClick={actions.forceActionPhase}
                         title="Salvaguarda: inicia la ronda aunque falten comandantes por confirmar.">Forzar inicio</Button>
