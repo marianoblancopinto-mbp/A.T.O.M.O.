@@ -236,3 +236,11 @@ tarea nueva (T10, T11…), con el mismo formato.
   sin sesión, inicio de sesión, volver al asiento, cuenta nueva con la partida empezada, cerrar
   sesión) y la entrada probada en el sitio.
 - **Estado:** en PR (#15).
+
+### T14 — Inventario ordenado por tipo
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): "está como todo suelto ahora… las tecnologías
+  por tipo de tecnología… manufacturas, alimentos… Lo mismo con materias primas."
+- **Qué:** en el inventario, suministros y tecnologías agrupados en Alimentos, Manufacturas y
+  Energía; las materias primas, según el suministro para el que sirven. Dentro de cada grupo, por
+  nombre. Los catálogos de Materias primas y Tecnologías, igual. El menú lateral no se toca.
+- **Estado:** en PR.
