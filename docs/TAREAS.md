@@ -219,3 +219,20 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Estado:** terminada (PR #10). En el sitio, partida `c86abjvmg` (plazo 10 min): ataque eligiendo el
   país, defensa a mano (aparece el informe y el aviso "OFENSIVA EN CURSO" se va) y defensa vencida
   (el sistema defiende solo y el turno sigue).
+
+### T13 — Cuentas con alias y PIN
+- **Rol:** servidor y cliente. Pedido de Mariano (D11).
+- **Por qué:** después de una partida de prueba, Mariano pidió un esquema tipo usuario y
+  contraseña sin datos del jugador: un alias y un PIN, con una pantalla para crear la cuenta y otra
+  para iniciar sesión, y que al abrir el navegador nadie quede adentro solo.
+- **Qué:** cuentas en `atomo_accounts` (alias único sin importar mayúsculas, acentos ni espacios;
+  del PIN sólo se guarda la huella con sal). `POST /api/accounts`, `POST /api/sessions`,
+  `GET /api/me` (la cuenta y sus partidas). Crear y unirse a Correspondencia piden la sesión; el
+  nombre en la partida es el alias; la misma cuenta desde otro dispositivo vuelve a su asiento
+  aunque la partida haya empezado. La sesión y los asientos se guardan en `sessionStorage`: duran
+  lo que la pestaña. Los enlaces personales siguen andando; los asientos de antes no tienen
+  cuenta y entran sólo por enlace.
+- **Terminada cuando:** tests en `server/src/async/service.test.ts` (alias repetido, PIN inválido,
+  sin sesión, inicio de sesión, volver al asiento, cuenta nueva con la partida empezada, cerrar
+  sesión) y la entrada probada en el sitio.
+- **Estado:** en PR (#15).

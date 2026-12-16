@@ -15,3 +15,4 @@
 - 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
 - 2026-12-15 — claude/project-thread-fifihu — T10 (mensaje de En vivo sin servidor) y T11 (`?seat` en Correspondencia), PR #9.
 - 2026-12-15 — claude/project-thread-fifihu — T12: países del mapa con rol de botón, nombre y teclado.
+- 2026-12-16 — claude/project-thread-fifihu — T13: pantalla de entrada (iniciar sesión / crear cuenta) en `Lobby.tsx`, `useAccount.ts`; Correspondencia pasa a `sessionStorage` (no entra solo al abrir el navegador); «Tus partidas» viene del servidor.

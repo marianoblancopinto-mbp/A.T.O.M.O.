@@ -40,3 +40,12 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   pasan los chequeos: *"Yes, from now on"*. El lead mergea sin pedir permiso, con una rama y un PR
   por arreglo, y le cuenta a Mariano qué mergeó. Lo que está fuera del repo (Vercel, Render, la
   base de datos) sigue necesitando su palabra. El estándar común (regla 7) no se toca desde acá.
+- **D11 (2026-12-16, Mariano).** Después de una partida de prueba por Correspondencia: *"lo más
+  fácil va a ser hacer un esquema tipo por usuarios y contraseñas, pero que no sean usuarios y
+  contraseñas. Siempre va a ser un alias y pongámosle un pin… si vos pones bien el alias y el pin,
+  puedes entrar en el asiento que estaba ocupando ese jugador en tal o cual partida."* Que se lo
+  puedan robar no es un riesgo por ahora. Y después: *"no sé por qué está poniéndose como default
+  cuando uno entra a un navegador, como que ya se inicializa su usuario. No hagas eso… una parte
+  para crear una cuenta. Una parte para iniciar sesión y listo. Acordate, simplemente un alias y un
+  pin, nada más."* Cuentas con alias y PIN (T13); la sesión dura lo que la pestaña; los enlaces
+  personales siguen andando. Reemplaza la propuesta de D9.

@@ -20,15 +20,15 @@ export const useTransport = () => {
     const active = corr.gameId ? corr : live.gameId ? live : chosen === 'async' ? corr : live;
     const pace: GamePace = active === corr ? 'async' : 'live';
 
-    const createGame = useCallback(async (name: string, mode: GamePace = 'live', settings?: Partial<GameSettings>) => {
+    const createGame = useCallback(async (name: string, mode: GamePace = 'live', settings?: Partial<GameSettings>, session: string | null = null) => {
         setChosen(mode);
-        return mode === 'async' ? corr.createGame(name, settings) : live.createGame(name);
+        return mode === 'async' ? corr.createGame(session, settings) : live.createGame(name);
     }, [corr, live]);
 
-    const joinGame = useCallback(async (code: string, name: string) => {
+    const joinGame = useCallback(async (code: string, name: string, session: string | null = null) => {
         const mode: GamePace = isAsyncGameId(code) ? 'async' : 'live';
         setChosen(mode);
-        return mode === 'async' ? corr.joinGame(code, name) : live.joinGame(code, name);
+        return mode === 'async' ? corr.joinGame(code, session) : live.joinGame(code, name);
     }, [corr, live]);
 
     const { setOnStateReceived: setLive } = live;
@@ -47,7 +47,6 @@ export const useTransport = () => {
         gameSettings: active.gameSettings,
         createGame,
         joinGame,
-        openSavedGame: corr.openGame,
         startGame: active.startGame,
         updateSettings: active.updateSettings,
         sendCommand: active.sendCommand,

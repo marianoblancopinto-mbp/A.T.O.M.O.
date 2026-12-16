@@ -14,9 +14,11 @@ const err = async (p: Promise<unknown>) => { try { await p; } catch (e) { return
 
 async function lobby(store: GameStore = new MemoryStore(), c = clock()) {
     const svc = new AsyncGameService(store, c);
-    const host = await svc.create('Ana', { turnMinutes: 60 });
-    const guest = await svc.join(host.view.gameId, 'Beto');
-    return { svc, c, id: host.view.gameId, ana: host.token, beto: guest.token };
+    const anaAcc = await svc.createAccount('Ana', '1111');
+    const betoAcc = await svc.createAccount('Beto', '2222');
+    const host = await svc.create(anaAcc.token, { turnMinutes: 60 });
+    const guest = await svc.join(host.view.gameId, betoAcc.token);
+    return { svc, c, id: host.view.gameId, ana: host.token, beto: guest.token, anaAcc: anaAcc.token, betoAcc: betoAcc.token };
 }
 
 for (const [name, makeStore] of [
@@ -45,6 +47,40 @@ for (const [name, makeStore] of [
             expect(theirs(va)).toBeNull();
             expect(mine(vb)).toBeTruthy();
             expect(theirs(vb)).toBeNull();
+        });
+
+        it('cuentas con alias y PIN: crear, iniciar sesión y volver al asiento', async () => {
+            const { svc, id, ana, beto, betoAcc } = await lobby(makeStore());
+            // Datos inválidos o alias repetido (sin importar mayúsculas ni acentos).
+            expect((await err(svc.createAccount('Caro', '12'))).status).toBe(400);
+            expect((await err(svc.createAccount('Caro', undefined))).status).toBe(400);
+            expect((await err(svc.createAccount('x', '1234'))).status).toBe(400);
+            expect((await err(svc.createAccount(' BÉTO ', '9999'))).status).toBe(409);
+            // Sin sesión no se crea ni se entra a una partida.
+            expect((await err(svc.create(undefined, {}))).status).toBe(401);
+            expect((await err(svc.join(id, 'x'.repeat(32)))).status).toBe(401);
+            await svc.start(id, ana);
+            // Beto inicia sesión en otro dispositivo y recupera su asiento con la partida empezada.
+            expect((await err(svc.login('Beto', '1111'))).status).toBe(401);
+            expect((await err(svc.login('Nadie', '1111'))).status).toBe(401);
+            const session = await svc.login(' béto ', '2222');
+            expect(session.alias).toBe('Beto');
+            const me = await svc.me(session.token);
+            expect(me.games.map(g => g.gameId)).toEqual([id]);
+            expect(me.games[0].phase).toBe('playing');
+            const back = await svc.join(id, session.token);
+            const original = await svc.get(id, beto);
+            expect(back.view.you.playerId).toBe(original.you.playerId);
+            // Los dos dispositivos siguen andando, y el enlace personal de antes también.
+            expect((await svc.get(id, back.token)).you.playerId).toBe(original.you.playerId);
+            // Una cuenta nueva no puede sumarse a una partida empezada.
+            const caro = await svc.createAccount('Caro', '3333');
+            expect((await err(svc.join(id, caro.token))).status).toBe(409);
+            expect((await svc.me(caro.token)).games).toEqual([]);
+            // Cerrar sesión invalida sólo esa sesión.
+            await svc.logout(session.token);
+            expect((await err(svc.me(session.token))).status).toBe(401);
+            expect((await svc.me(betoAcc)).alias).toBe('Beto');
         });
 
         it('rechaza credenciales ajenas o inventadas', async () => {
@@ -142,11 +178,18 @@ for (const [name, makeStore] of [
 describe('rutas HTTP', () => {
     it('crea, consulta y rechaza rutas desconocidas', async () => {
         const svc = new AsyncGameService(new MemoryStore(), clock());
-        const created = await handleApi(svc, { method: 'POST', path: '/api/games', body: { name: 'Ana' } });
+        const account = await handleApi(svc, { method: 'POST', path: '/api/accounts', body: { alias: 'Ana', pin: '1234' } });
+        expect(account.status).toBe(201);
+        const login = await handleApi(svc, { method: 'POST', path: '/api/sessions', body: { alias: 'ana', pin: '1234' } });
+        expect(login.status).toBe(200);
+        const session = (login.body as any).token;
+        const created = await handleApi(svc, { method: 'POST', path: '/api/games', token: session, body: {} });
         expect(created.status).toBe(201);
         const { token, view } = created.body as any;
         const got = await handleApi(svc, { method: 'GET', path: `/api/games/${view.gameId}`, token, body: {} });
         expect(got.status).toBe(200);
+        const me = await handleApi(svc, { method: 'GET', path: '/api/me', token: session, body: {} });
+        expect((me.body as any).games).toHaveLength(1);
         expect((await handleApi(svc, { method: 'GET', path: '/api/nada', body: {} })).status).toBe(404);
         expect((await handleApi(svc, { method: 'GET', path: '/api/health', body: {} })).body).toEqual({ ok: true });
     });
