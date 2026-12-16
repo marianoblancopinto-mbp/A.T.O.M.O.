@@ -287,4 +287,12 @@ tarea nueva (T10, T11…), con el mismo formato.
   (`public/sw.js`) que no guarda nada en caché: la API y el juego salen siempre de la red; sin
   conexión muestra un aviso. Chrome y Edge ofrecen "Instalar A.T.O.M.O." y se abre en su propia
   ventana con su ícono. El título de la pestaña pasa de "teg" a "A.T.O.M.O.".
+- **Estado:** hecho (PR #20).
+
+### T19 — Pantalla de inicio sin texto de más
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): sacar "Guerra fría · año 2100" y los textos
+  debajo de En vivo y Correspondencia, "dejá solamente átomo". Queda como principio (D12).
+- **Qué:** en `Lobby.tsx` se van la frase de ambiente (entrada e inicio) y los textos de ayuda de
+  las opciones (En vivo, Correspondencia, Iniciar sesión, Crear cuenta). El aviso de privacidad
+  queda en una línea: "No uses tu nombre real ni datos personales."
 - **Estado:** en PR.

@@ -236,12 +236,11 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
             <div className="lobby" data-tone="default">
                 <div style={{ width: '100%', maxWidth: 460 }}>
                     <h1 className="lobby__brand">A.T.O.M.O.</h1>
-                    <p className="ui-kicker" style={{ textAlign: 'center', marginBottom: 24 }}>Guerra fría · año 2100</p>
                     <section className="lobby__card">
                         <form className="ui-stack" style={{ gap: 14 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
                             <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Entrar">
-                                <Option label="Iniciar sesión" meta="Ya tengo alias" selected={!creating} onSelect={() => { setAuthMode('login'); account.clearError(); }} />
-                                <Option label="Crear cuenta" meta="Primera vez" selected={creating} onSelect={() => { setAuthMode('create'); account.clearError(); }} />
+                                <Option label="Iniciar sesión" selected={!creating} onSelect={() => { setAuthMode('login'); account.clearError(); }} />
+                                <Option label="Crear cuenta" selected={creating} onSelect={() => { setAuthMode('create'); account.clearError(); }} />
                             </div>
                             <input className="ui-input" type="text" placeholder="ALIAS" maxLength={24} autoComplete="username"
                                 value={aliasInput} onChange={e => setAliasInput(e.target.value)} aria-label="Alias" />
@@ -253,7 +252,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                                 {account.busy ? 'Conectando…' : creating ? 'Crear cuenta' : 'Entrar'}
                             </Button>
                             <p className="ui-muted" style={{ fontSize: '0.78rem' }}>
-                                Sólo un alias y un PIN: no uses tu nombre real ni datos personales. Con los dos volvés a tus partidas desde cualquier dispositivo.
+                                No uses tu nombre real ni datos personales.
                             </p>
                         </form>
                     </section>
@@ -272,7 +271,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
         <div className="lobby" data-tone="default">
             <div style={{ width: '100%', maxWidth: 460 }}>
                 <h1 className="lobby__brand">A.T.O.M.O.</h1>
-                <p className="ui-kicker" style={{ textAlign: 'center', marginBottom: 24 }}>Guerra fría · año 2100</p>
                 <section className="lobby__card">
                     <div className="ui-stack" style={{ gap: 14 }}>
                         <div className="ui-row" style={{ justifyContent: 'space-between' }}>
@@ -283,8 +281,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                             <Button size="sm" variant="ghost" onClick={account.logout}>Cerrar sesión</Button>
                         </div>
                         <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Tipo de partida">
-                            <Option label="En vivo" meta="Todos conectados a la vez" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
-                            <Option label="Correspondencia" meta="Turnos con plazo, cada uno cuando puede" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
+                            <Option label="En vivo" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
+                            <Option label="Correspondencia" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
                         </div>
                         <Button variant="primary" size="lg" block onClick={handleCreate} disabled={connecting}>
                             {connecting ? 'Conectando…' : 'Crear nueva partida'}
