@@ -49,3 +49,8 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   para crear una cuenta. Una parte para iniciar sesión y listo. Acordate, simplemente un alias y un
   pin, nada más."* Cuentas con alias y PIN (T13); la sesión dura lo que la pestaña; los enlaces
   personales siguen andando. Reemplaza la propuesta de D9.
+- **D12 (2026-12-16, Mariano).** Principio de diseño, después de pedir que la pantalla de inicio
+  muestre sólo "A.T.O.M.O.": *"siempre terminan haciendo lo mismo ustedes. Ponen demasiado texto,
+  que no agrega nada."* Regla para todos los roles: sin textos de ayuda redundantes, subtítulos ni
+  frases de ambiente; la etiqueta pelada alcanza. Sólo queda el texto que cambia lo que el jugador
+  hace (un dato, un aviso, un error). Está en `CLAUDE.md` y en el manual de detalle (cliente).

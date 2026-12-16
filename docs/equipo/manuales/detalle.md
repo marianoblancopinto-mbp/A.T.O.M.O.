@@ -7,7 +7,7 @@ Un rol por módulo; el alcance exacto está en `.claude/agents/<rol>.md` y el re
 |---|---|
 | motor | `npm test`; `npx tsc -b`. Si la tarea toca reglas, un test nuevo que las cubra. |
 | servidor | `npm test`; `npx tsc -b`; `npm run build:vercel` sin errores. Si toca la sala en vivo, `npm run server` arranca y responde en `/health`; si toca la API, `npm run api` y un pedido a `/api/health`. |
-| cliente | `npx tsc -b`; `npm run build`; `npx eslint` sobre los archivos tocados sin errores nuevos. Si cambia algo visible, una partida de prueba en local (`npm run server`, `npm run api` y `npm run dev`, dos pestañas con `?seat=1` y `?seat=2`) y una captura en el PR. |
+| cliente | `npx tsc -b`; `npm run build`; `npx eslint` sobre los archivos tocados sin errores nuevos. Textos según D12: nada que no agregue nada (sin ayudas redundantes ni subtítulos). Si cambia algo visible, una partida de prueba en local (`npm run server`, `npm run api` y `npm run dev`, dos pestañas con `?seat=1` y `?seat=2`) y una captura en el PR. |
 
 Cada rol además posee su `docs/equipo/notas/<rol>.md`.
 

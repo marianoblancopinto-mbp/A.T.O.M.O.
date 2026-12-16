@@ -29,6 +29,9 @@ servidor y cliente. Toda sesión nueva, antes de tocar nada:
 
 ## Reglas
 
+- **Poco texto (D12, Mariano):** nada de texto que no agregue nada. Sin textos de ayuda redundantes,
+  subtítulos ni frases de ambiente debajo de botones o títulos: alcanza con la etiqueta pelada. Sólo
+  queda el texto que cambia lo que el jugador hace (un dato, un aviso, un error).
 - **Estándar de diseño común:** `docs/equipo/ESTANDAR-DISENO.md` vale para todos los proyectos y toda
   sesión lo sigue. Lo mantiene Iris: no se edita desde acá; los cambios se le piden con un issue
   `solicitud`, y la copia se mantiene idéntica a la de `taller`.

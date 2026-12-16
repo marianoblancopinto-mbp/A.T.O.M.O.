@@ -436,7 +436,7 @@ a { color: var(--cyan); }
 
 /* Lobby */
 .lobby { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; color: var(--fg); }
-.lobby__brand { margin: 0 0 6px; color: var(--green); font-size: clamp(2.6rem, 9vw, 4.5rem); letter-spacing: 8px; text-align: center; text-shadow: 0 0 22px rgba(0, 255, 0, 0.5); }
+.lobby__brand { margin: 0 0 24px; color: var(--green); font-size: clamp(2.6rem, 9vw, 4.5rem); letter-spacing: 8px; text-align: center; text-shadow: 0 0 22px rgba(0, 255, 0, 0.5); }
 .lobby__card { width: 100%; max-width: 460px; padding: 24px; border: 1px solid var(--green); background: var(--surface); box-shadow: 0 0 40px rgba(0, 255, 0, 0.15); }
 .lobby__room { width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 @media (max-width: 760px) { .lobby__room { grid-template-columns: 1fr; } }
