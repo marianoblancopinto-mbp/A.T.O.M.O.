@@ -13,8 +13,8 @@ import {
 import type { GameStore, StoredGame } from './store';
 import {
     hashToken, newToken, newPlayerId, newGameId, serializeState, deserializeState,
-    isValidPin, hashPin, sameAlias,
-    type AsyncGameRecord, type AsyncSeat,
+    isValidPin, hashPin, newSalt, aliasKey, newSessionToken, sessionKey,
+    type Account, type AsyncGameRecord, type AsyncSeat,
 } from './record';
 
 export class ApiError extends Error {
@@ -40,10 +40,27 @@ const cleanName = (v: unknown) =>
 const MAX_RETRIES = 4;
 /** Cuántos dispositivos extra puede tener un asiento (al pasarse, se olvida el más viejo). */
 const MAX_EXTRA_TOKENS = 8;
+/** Cuántas sesiones abiertas guarda una cuenta (al pasarse, se cierra la más vieja). */
+const MAX_SESSIONS = 10;
 
 function requirePin(pin: unknown): string {
-    if (!isValidPin(pin)) throw new ApiError(400, 'Elegí un PIN de 4 a 6 números.');
+    if (!isValidPin(pin)) throw new ApiError(400, 'El PIN tiene que ser de 4 a 6 números.');
     return pin;
+}
+
+function requireAlias(alias: unknown): string {
+    const a = typeof alias === 'string' ? alias.replace(/[\u0000-\u001f]/g, '').trim().replace(/\s+/g, ' ').slice(0, 24) : '';
+    if (aliasKey(a).length < 2) throw new ApiError(400, 'Elegí un alias de al menos 2 letras.');
+    return a;
+}
+
+export interface AccountGame {
+    gameId: string;
+    phase: AsyncGameRecord['phase'];
+    players: string[];
+    isHost: boolean;
+    yourTurn: boolean;
+    createdAt: number;
 }
 
 export class AsyncGameService {
@@ -105,10 +122,84 @@ export class AsyncGameService {
         return { ...record, state: serializeState(next), phase: next.winner || next.gameOver ? 'finished' : 'playing' };
     }
 
+    // ------------------------------------------------------------ cuentas
+
+    /** Cuenta dueña de un token de sesión. */
+    private async accountFor(token: unknown): Promise<Account> {
+        const key = typeof token === 'string' && token.length >= 16 ? sessionKey(token) : null;
+        const found = key ? await this.store.getAccount(key) : null;
+        if (!found || !found.account.sessions.includes(hashToken(token as string))) {
+            throw new ApiError(401, 'Tu sesión venció: entrá de nuevo con tu alias y tu PIN.');
+        }
+        return found.account;
+    }
+
+    private async openSession(key: string): Promise<string> {
+        const token = newSessionToken(key);
+        for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+            const found = await this.store.getAccount(key);
+            if (!found) break;
+            const account = { ...found.account, sessions: [...found.account.sessions, hashToken(token)].slice(-MAX_SESSIONS) };
+            if (await this.store.updateAccount(account, found.version)) return token;
+        }
+        throw new ApiError(409, 'No se pudo abrir la sesión: probá de nuevo.');
+    }
+
+    async createAccount(alias: unknown, pin: unknown) {
+        const name = requireAlias(alias);
+        const code = requirePin(pin);
+        const salt = newSalt();
+        const key = aliasKey(name);
+        const token = newSessionToken(key);
+        const account: Account = { id: newPlayerId(), alias: name, key, salt, pinHash: hashPin(salt, code), sessions: [hashToken(token)], createdAt: this.clock.now() };
+        if (!(await this.store.insertAccount(account))) throw new ApiError(409, 'Ese alias ya existe. Si es tuyo, iniciá sesión; si no, elegí otro.');
+        return { token, alias: name };
+    }
+
+    async login(alias: unknown, pin: unknown) {
+        const key = aliasKey(typeof alias === 'string' ? alias : '');
+        const found = key ? await this.store.getAccount(key) : null;
+        if (!found || !isValidPin(pin) || found.account.pinHash !== hashPin(found.account.salt, pin)) {
+            throw new ApiError(401, 'Alias o PIN incorrectos.');
+        }
+        return { token: await this.openSession(key), alias: found.account.alias };
+    }
+
+    async logout(token: unknown) {
+        const account = await this.accountFor(token);
+        const h = hashToken(token as string);
+        for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+            const found = await this.store.getAccount(account.key);
+            if (!found) return { ok: true };
+            const next = { ...found.account, sessions: found.account.sessions.filter(s => s !== h) };
+            if (await this.store.updateAccount(next, found.version)) return { ok: true };
+        }
+        return { ok: true };
+    }
+
+    /** La cuenta y sus partidas por correspondencia. */
+    async me(token: unknown): Promise<{ alias: string; games: AccountGame[] }> {
+        const account = await this.accountFor(token);
+        const games = (await this.store.gamesOf(account.id)).map(r => {
+            const seat = r.seats.find(s => s.accountId === account.id)!;
+            const state = r.state ? deserializeState(r.state) : null;
+            const current = state?.players[state.currentPlayerIndex];
+            return {
+                gameId: r.id,
+                phase: r.phase,
+                players: r.seats.map(s => s.name),
+                isHost: seat.playerId === r.hostId,
+                yourTurn: r.phase === 'playing' && !!current && String(current.id) === seat.playerId,
+                createdAt: r.createdAt,
+            };
+        });
+        return { alias: account.alias, games };
+    }
+
     // ------------------------------------------------------------ operaciones
 
-    async create(name: unknown, settings: unknown, pin: unknown) {
-        const code = requirePin(pin);
+    async create(accountToken: unknown, settings: unknown) {
+        const account = await this.accountFor(accountToken);
         const playerId = newPlayerId();
         const token = newToken();
         const id = newGameId();
@@ -116,7 +207,7 @@ export class AsyncGameService {
         const record: AsyncGameRecord = {
             id,
             phase: 'lobby',
-            seats: [{ playerId, name: cleanName(name), tokenHash: hashToken(token), pinHash: hashPin(id, playerId, code) }],
+            seats: [{ playerId, name: cleanName(account.alias), tokenHash: hashToken(token), accountId: account.id }],
             hostId: playerId,
             settings: { ...sanitizeSettings(settings, base), pace: 'async' },
             state: null,
@@ -127,30 +218,26 @@ export class AsyncGameService {
     }
 
     /**
-     * Unirse con alias y PIN. Si el alias ya tiene asiento en la partida, es el
-     * mismo jugador volviendo (otro dispositivo, enlace perdido): con el PIN
-     * correcto recupera su asiento, aunque la partida ya haya empezado.
+     * Entrar a una partida con la cuenta. Si la cuenta ya tiene asiento ahí, es
+     * el mismo jugador volviendo (otro dispositivo, otra sesión): recupera su
+     * asiento aunque la partida ya haya empezado. Si no, toma uno en el lobby.
      */
-    async join(id: string, name: unknown, pin: unknown) {
-        const code = requirePin(pin);
-        const alias = cleanName(name);
+    async join(id: string, accountToken: unknown) {
+        const account = await this.accountFor(accountToken);
         const token = newToken();
         const newId = newPlayerId();
         let seatId = newId;
         const { record, version } = await this.mutate(id, r => {
-            const existing = r.seats.find(s => sameAlias(s.name, alias));
+            const existing = r.seats.find(s => s.accountId === account.id);
             if (existing) {
-                if (!existing.pinHash) throw new ApiError(403, 'Ese asiento es de antes del PIN: entrá con tu enlace personal.');
-                if (existing.pinHash !== hashPin(r.id, existing.playerId, code)) {
-                    throw new ApiError(403, 'Ese alias ya está en esta partida y el PIN no coincide. Si sos vos, revisá el PIN; si no, elegí otro alias.');
-                }
                 seatId = existing.playerId;
                 existing.tokenHashes = [...(existing.tokenHashes ?? []), hashToken(token)].slice(-MAX_EXTRA_TOKENS);
                 return r;
             }
-            if (r.phase !== 'lobby') throw new ApiError(409, 'La partida ya empezó: sólo pueden volver a entrar sus jugadores, con su alias y su PIN.');
+            if (r.phase !== 'lobby') throw new ApiError(409, 'La partida ya empezó: sólo pueden volver a entrar sus jugadores.');
             if (r.seats.length >= MAX_PLAYERS) throw new ApiError(409, 'La partida está completa.');
-            r.seats.push({ playerId: newId, name: alias, tokenHash: hashToken(token), pinHash: hashPin(r.id, newId, code) });
+            if (r.seats.some(s => aliasKey(s.name) === account.key)) throw new ApiError(409, 'Ya hay un jugador con ese alias en esta partida.');
+            r.seats.push({ playerId: newId, name: cleanName(account.alias), tokenHash: hashToken(token), accountId: account.id });
             return r;
         });
         return { token, view: this.view(record, record.seats.find(s => s.playerId === seatId)!, version) };

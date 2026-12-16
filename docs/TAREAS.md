@@ -220,15 +220,19 @@ tarea nueva (T10, T11…), con el mismo formato.
   país, defensa a mano (aparece el informe y el aviso "OFENSIVA EN CURSO" se va) y defensa vencida
   (el sistema defiende solo y el turno sigue).
 
-### T13 — Entrar con alias y PIN en Correspondencia
+### T13 — Cuentas con alias y PIN
 - **Rol:** servidor y cliente. Pedido de Mariano (D11).
 - **Por qué:** después de una partida de prueba, Mariano pidió un esquema tipo usuario y
-  contraseña sin datos del jugador: un alias y un PIN que devuelvan el asiento en esa partida.
-- **Qué:** al crear o unirse a una partida por Correspondencia se elige un PIN de 4 a 6 números
-  (se guarda sólo su huella). Quien vuelve a "Unirse" con el código, el mismo alias (sin importar
-  mayúsculas, acentos ni espacios) y el PIN recupera su asiento, aunque la partida ya haya
-  empezado. Cada dispositivo recibe su propia llave (hasta 8). Los enlaces personales siguen
-  andando; los asientos de antes no tienen PIN y entran sólo por enlace.
-- **Terminada cuando:** tests en `server/src/async/service.test.ts` (PIN faltante o inválido,
-  vuelta con alias y PIN, PIN equivocado, alias nuevo con la partida empezada).
-- **Estado:** en PR.
+  contraseña sin datos del jugador: un alias y un PIN, con una pantalla para crear la cuenta y otra
+  para iniciar sesión, y que al abrir el navegador nadie quede adentro solo.
+- **Qué:** cuentas en `atomo_accounts` (alias único sin importar mayúsculas, acentos ni espacios;
+  del PIN sólo se guarda la huella con sal). `POST /api/accounts`, `POST /api/sessions`,
+  `GET /api/me` (la cuenta y sus partidas). Crear y unirse a Correspondencia piden la sesión; el
+  nombre en la partida es el alias; la misma cuenta desde otro dispositivo vuelve a su asiento
+  aunque la partida haya empezado. La sesión y los asientos se guardan en `sessionStorage`: duran
+  lo que la pestaña. Los enlaces personales siguen andando; los asientos de antes no tienen
+  cuenta y entran sólo por enlace.
+- **Terminada cuando:** tests en `server/src/async/service.test.ts` (alias repetido, PIN inválido,
+  sin sesión, inicio de sesión, volver al asiento, cuenta nueva con la partida empezada, cerrar
+  sesión) y la entrada probada en el sitio.
+- **Estado:** en PR (#15).
