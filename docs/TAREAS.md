@@ -277,4 +277,14 @@ tarea nueva (T10, T11…), con el mismo formato.
   Un país con una ofensiva pendiente no puede ser origen ni blanco de otra. Si el frente cambió de
   dueño antes de resolverse, la ofensiva se anula. Expulsar a un jugador anula las suyas. En vivo
   no cambia.
+- **Estado:** hecho (PR #19).
+
+### T18 — Instalar el juego como programa
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): usar el juego "tanto desde la web como quizás
+  desde una aplicación que uno puede tener en la computadora, como un programa". Se acordó hacer
+  el sitio instalable (no una aplicación de escritorio aparte).
+- **Qué:** `public/manifest.webmanifest`, íconos en `public/icons/` y un service worker mínimo
+  (`public/sw.js`) que no guarda nada en caché: la API y el juego salen siempre de la red; sin
+  conexión muestra un aviso. Chrome y Edge ofrecen "Instalar A.T.O.M.O." y se abre en su propia
+  ventana con su ícono. El título de la pestaña pasa de "teg" a "A.T.O.M.O.".
 - **Estado:** en PR.

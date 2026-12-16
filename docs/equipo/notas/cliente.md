@@ -20,3 +20,4 @@
 - 2026-12-16 — claude/project-thread-fifihu — T15: ventana de producción minimizable (`ProductionBar`, clase `.production-bar`).
 - 2026-12-16 — claude/project-thread-fifihu — T16: Volver al menú y Cancelar partida en la sala; partida cancelada vuelve al menú con aviso.
 - 2026-12-16 — claude/project-thread-fifihu — T17: `CommittedBattle` responde ofensivas pendientes de a una ("1 de N"); la barra lateral lista las que esperan defensa.
+- 2026-12-16 — claude/project-thread-fifihu — T18: sitio instalable (manifest, íconos, `sw.js` sin caché a propósito: no cachear API ni estado de partida).
