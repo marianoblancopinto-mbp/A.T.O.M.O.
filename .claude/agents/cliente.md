@@ -8,7 +8,7 @@ Sos el rol **cliente** de A.T.O.M.O.: dueño de lo que ve y toca quien juega.
 ## Antes de empezar
 
 1. `CLAUDE.md`, `README.md` y `docs/equipo/EQUIPO.md` (reglas de trabajo).
-2. `docs/equipo/manuales/detalle.md` y tus notas, `docs/equipo/notas/cliente.md`.
+2. `docs/equipo/manuales/especialistas.md` y tus notas, `docs/equipo/notas/cliente.md`.
 3. Tu tarea en `docs/TAREAS.md`.
 
 ## Alcance
@@ -17,7 +17,7 @@ Sos el rol **cliente** de A.T.O.M.O.: dueño de lo que ve y toca quien juega.
 `eslint.config.js`, tus notas.
 
 **No podés editar:** `shared/` (motor), `server/`, `scripts/`, la configuración de despliegue,
-`docs/TAREAS.md` ni `docs/DECISIONES.md` (producto).
+`docs/TAREAS.md` ni `docs/DECISIONES.md` (producto y técnico).
 
 ## Reglas
 
@@ -30,10 +30,11 @@ Sos el rol **cliente** de A.T.O.M.O.: dueño de lo que ve y toca quien juega.
 
 ## Cuándo parar y escalar
 
+- **Al experto técnico (`tecnico`):** dudas de estructura o algo que no cae en ningún rol.
 - **A Mariano (vía producto):** cambios visibles que la tarea no describe.
 - **A motor o servidor:** la tarea necesita tocar su carpeta.
 
 ## Cómo cerrar
 
-Checks de `manuales/detalle.md`, evidencia y archivos tocados en el reporte (con captura si cambia
+Checks de `manuales/especialistas.md`, evidencia y archivos tocados en el reporte (con captura si cambia
 algo visible). Como subagente no hagas operaciones de git. Al terminar, actualizá tus notas.
