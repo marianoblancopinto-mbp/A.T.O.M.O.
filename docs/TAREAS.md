@@ -320,4 +320,13 @@ tarea nueva (T10, T11…), con el mismo formato.
 - **Causa:** el mapa era un dibujo fijo que se achicaba al ancho de la pantalla; el botón Menú estaba
   en la misma capa que la franja de producción (que lo tapaba) y debajo de la ventana de producción.
   Nadie lo había probado en tamaño celular.
-- **Estado:** en PR.
+- **Estado:** hecho (PR #23).
+
+### T22 — Arreglos de la primera revisión de interfaz
+- **Rol:** motor y cliente. Mariano (2026-12-17) eligió todos los hallazgos de la revisión semanal
+  menos el 6 (los colores quedan como están), y sumó: que cada jugador vea claro qué color es.
+- **Qué (un PR cada uno):** (a) el aviso de diseño nuclear sólo le llega a quien lo hizo; (b) en el
+  celular, barra con turno, plazo y Terminar turno; (c) avisos de a uno, pérdidas propias en rojo;
+  (d) producción en celular en una columna con pestañas; (e) batallas: menos texto y las ventajas a
+  la vista; (f) menos texto en producción, ataque y defensa; (g) marca del color propio.
+- **Estado:** en curso.
