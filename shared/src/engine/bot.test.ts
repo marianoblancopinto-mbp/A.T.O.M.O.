@@ -79,7 +79,7 @@ describe('bots', () => {
         const botLandBefore = BOTS.map(b => ownedRegions(before, b).length).reduce((a, b) => a + b, 0);
         expect(neutralAfter < neutralBefore || botLand > botLandBefore).toBe(true);
         expect(s.battleReports.length).toBeGreaterThan(0);
-    });
+    }, 30_000); // simula 6 años: en CI puede pasar de 5 s
 
     it('también juegan en vivo (batalla ronda por ronda)', () => {
         const s = playRounds(newGame('live', 13), 3, 7);
