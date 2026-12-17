@@ -223,6 +223,15 @@ a { color: var(--cyan); }
 .ui-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; }
 @media (max-width: 760px) { .ui-split { grid-template-columns: 1fr; } }
 
+.ui-grid.battle-rounds { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.ui-item.battle-round { display: block; margin: 0; text-align: center; }
+.battle-hand { justify-content: center; gap: 10px; }
+@media (max-width: 768px), (max-height: 500px) {
+  .ui-grid.battle-rounds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .ui-item.battle-round { padding: 4px 2px; }
+  .battle-round .ui-item__title { font-size: 0.75rem; }
+  .battle-hand { gap: 0; }
+}
 .ui-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .ui-tabs > .ui-btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
 .ui-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }

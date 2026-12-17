@@ -329,4 +329,4 @@ tarea nueva (T10, T11…), con el mismo formato.
   celular, barra con turno, plazo y Terminar turno; (c) avisos de a uno, pérdidas propias en rojo;
   (d) producción en celular en una columna con pestañas; (e) batallas: menos texto y las ventajas a
   la vista; (f) menos texto en producción, ataque y defensa; (g) marca del color propio.
-- **Estado:** en curso.
+- **Estado:** hecho: (a) PR #24, (b) #25, (g) #26, (c) #27, (d) #28, (f) #29, (e) #30.
