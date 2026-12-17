@@ -173,7 +173,14 @@ const isHost = (state: GameState, actorId: unknown) => sameId(state.hostId, acto
 export function forceActionPhase(state: GameState, actorId: unknown): EngineResult {
     if (!isHost(state, actorId)) return fail('Sólo el anfitrión puede forzar el inicio de la ronda.');
     if (state.roundPhase !== 'PRODUCTION') return fail('La ronda ya empezó.');
-    return ok({ ...state, roundPhase: 'ACTION', productionReadyIds: [] });
+    // Cierra la producción de todos: queda avisado quién lo hizo.
+    const host = getPlayer(state, actorId);
+    return ok(notify({ ...state, roundPhase: 'ACTION', productionReadyIds: [] }, {
+        type: 'NEUTRALIZED',
+        title: 'PRETURNO CERRADO',
+        message: `${host?.name ?? 'El anfitrión'} forzó el inicio de la ronda.`,
+        color: '#ffcc00',
+    }));
 }
 
 export function endGame(state: GameState, actorId: unknown): EngineResult {
