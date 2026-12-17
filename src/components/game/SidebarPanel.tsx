@@ -88,6 +88,10 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
             {multiplayer.isHost && (
                 <div className="sidebar__host sidebar__group" data-tone="danger">
                     <div className="ui-kicker">Control de anfitrión</div>
+                    {/* TEMPORAL: reabrir la producción del primer año (ver reopenProduction). */}
+                    {state.roundPhase === 'ACTION' && state.gameDate.getFullYear() === 2100 && !state.battleState && (
+                        <Button size="sm" tone="warn" block onClick={actions.reopenProduction}>Reabrir producción</Button>
+                    )}
                     {players.filter(p => !p.isEliminated && String(p.id) !== String(multiplayer.playerId)).map(p => (
                         showKickConfirm === String(p.id) ? (
                             <div key={p.id} className="ui-row">

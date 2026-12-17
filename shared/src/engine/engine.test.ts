@@ -137,6 +137,15 @@ describe('preturno de producción', () => {
         expect(last.message).toContain(s.players.find(p => p.id === 'A')!.name);
         expect(last.targetPlayerId).toBeUndefined();
     });
+    it('el anfitrión puede reabrir la producción del primer año (temporal)', () => {
+        const s = toAction(newGame());
+        expect(rejects(s, 'B', { type: 'REOPEN_PRODUCTION' })).toBeTruthy();
+        const r = run(s, 'A', { type: 'REOPEN_PRODUCTION' });
+        expect(r.roundPhase).toBe('PRODUCTION');
+        expect(r.productionReadyIds).toEqual([]);
+        expect(rejects(r, 'A', { type: 'REOPEN_PRODUCTION' })).toBeTruthy();
+        expect(toAction(r).roundPhase).toBe('ACTION');
+    });
 });
 
 describe('combate', () => {

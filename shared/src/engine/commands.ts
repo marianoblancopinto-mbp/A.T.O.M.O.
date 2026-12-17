@@ -12,7 +12,7 @@
 import type { GameState } from '../game/state';
 import { fail, currentPlayer, sameId, type EngineContext, type EngineResult } from './helpers';
 import { attack, playCard, nextRound, closeBattle, useBattleSupplies } from './combat';
-import { produceSupply, setProductionReady, endTurn, forceActionPhase, endGame, setEndgameChoice, kickPlayer } from './turn';
+import { produceSupply, setProductionReady, endTurn, forceActionPhase, reopenProduction, endGame, setEndgameChoice, kickPlayer } from './turn';
 import { proposeTreaty, respondTreaty, cancelTreaty } from './treaties';
 import {
     activateMission, expireTurnBonuses, generateNuclearDesign, extractMineral, constructSilo,
@@ -53,6 +53,7 @@ export type Command =
     | { type: 'CANCEL_TREATY'; treatyId: string }
     // Anfitrión
     | { type: 'FORCE_ACTION_PHASE' }
+    | { type: 'REOPEN_PRODUCTION' }
     | { type: 'KICK_PLAYER'; playerId: string | number }
     | { type: 'END_GAME' };
 
@@ -110,6 +111,7 @@ function run(state: GameState, actorId: unknown, c: any, ctx: EngineContext): En
         case 'RESPOND_TREATY': return respondTreaty(state, actorId, c.treatyId, !!c.accept, ctx);
         case 'CANCEL_TREATY': return cancelTreaty(state, actorId, c.treatyId);
         case 'FORCE_ACTION_PHASE': return forceActionPhase(state, actorId);
+        case 'REOPEN_PRODUCTION': return reopenProduction(state, actorId);
         case 'KICK_PLAYER': return kickPlayer(state, actorId, c.playerId, ctx.random);
         case 'END_GAME': return endGame(state, actorId);
         default: return fail('Comando desconocido.');

@@ -43,3 +43,10 @@
 - Arreglo: "Forzar inicio" pide un segundo toque ("¿Cerrar para todos?", se vuelve atrás a los 4 s) y el motor
   avisa a todos "PRETURNO CERRADO · <anfitrión> forzó el inicio de la ronda".
 - No pude leer la partida real (sin acceso a la base ni registro de comandos): la causa es la más probable, no confirmada.
+
+## TEMPORAL — "Reabrir producción" (2026-12-17)
+
+- Pedido de Mariano: reabrir la producción en su partida real, que se cerró antes de que produjera.
+- No hay acceso a la base, así que se agregó un botón temporal para el anfitrión, en el menú (Control de anfitrión),
+  sólo en el año 2100 y sin batallas. Comando REOPEN_PRODUCTION (motor: reopenProduction).
+- **Sacarlo** (botón, comando y test) apenas Mariano confirme que produjo.
