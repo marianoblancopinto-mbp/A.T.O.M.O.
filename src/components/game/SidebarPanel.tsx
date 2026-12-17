@@ -4,6 +4,7 @@ import { useGameActions } from '../../hooks/useGameActions';
 import { Button } from '../../ui/components';
 import { useCountdown } from '../../hooks/useCountdown';
 import { regionTitle } from '@atomo/shared';
+import { MyColor } from './TurnBar';
 
 interface SidebarPanelProps {
     onEndTurn: () => void;
@@ -41,6 +42,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     if (!currentPlayer) return null;
 
     const me = String(multiplayer.playerId);
+    const mine = players.find(p => String(p.id) === me);
     const waiting = (state.pendingDefenses ?? []).filter(b => String(b.attacker.id) === me || String(b.defender.id) === me);
     const isMyTurn = !!multiplayer.playerId && String(currentPlayer.id) === String(multiplayer.playerId);
     const close = () => onCloseMobile?.();
@@ -53,6 +55,8 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 <div className="sidebar__brand">A.T.O.M.O.</div>
                 <button type="button" className="ui-close sidebar__close" onClick={close} aria-label="Cerrar menú">✕</button>
             </div>
+
+            {mine && <MyColor color={mine.color} name={mine.name} />}
 
             <div className="sidebar__turn">
                 <div className="ui-kicker">{isMyTurn ? 'Tu turno' : 'Turno de'}</div>
