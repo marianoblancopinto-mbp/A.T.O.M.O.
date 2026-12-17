@@ -61,3 +61,8 @@ el 2026-12-15 a partir de los PR #1 a #7, para dejar por escrito lo que ya estab
   como base de IA para otras partes del juego. IAs por reglas, sin servicios pagos, que deciden con
   la vista de su jugador. Las partidas contra IAs corren en Correspondencia (las IAs responden al
   instante). Por ahora sólo la cuenta Dev las crea (T20).
+- **D14 (2026-12-17, Ada e Iris).** El equipo pasa a la plantilla de Ada: producto es el experto
+  de producto y lead, se suma un experto técnico (`tecnico`, responde a Iris) y motor, servidor y
+  cliente quedan como especialistas bajo él. Se agrega a los dos expertos el control de usabilidad
+  que pidió Mariano el 2026-12-17: ergonomía desde la primera versión, prueba en un teléfono real y
+  revisar la app entera después de cada tarea.
