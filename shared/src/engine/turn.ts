@@ -183,6 +183,25 @@ export function forceActionPhase(state: GameState, actorId: unknown): EngineResu
     }));
 }
 
+/**
+ * TEMPORAL (2026-12-17, pedido de Mariano): reabre la producción del primer año
+ * en una partida donde se cerró antes de tiempo. Sólo el anfitrión, sólo en
+ * 2100 y sin batallas en curso. Se saca cuando Mariano haya producido.
+ */
+export function reopenProduction(state: GameState, actorId: unknown): EngineResult {
+    if (!isHost(state, actorId)) return fail('Sólo el anfitrión puede reabrir la producción.');
+    if (state.roundPhase !== 'ACTION') return fail('La producción ya está abierta.');
+    if (state.gameDate.getFullYear() !== 2100) return fail('Sólo se puede reabrir en el primer año.');
+    if (state.battleState || (state.pendingDefenses ?? []).length) return fail('Hay una batalla en curso.');
+    const host = getPlayer(state, actorId);
+    return ok(notify({ ...state, roundPhase: 'PRODUCTION', productionReadyIds: [] }, {
+        type: 'NEUTRALIZED',
+        title: 'PRODUCCIÓN REABIERTA',
+        message: `${host?.name ?? 'El anfitrión'} reabrió la producción.`,
+        color: '#ffcc00',
+    }));
+}
+
 export function endGame(state: GameState, actorId: unknown): EngineResult {
     if (!isHost(state, actorId)) return fail('Sólo el anfitrión puede finalizar la partida.');
     return ok({ ...state, gameOver: true });

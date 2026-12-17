@@ -59,6 +59,7 @@ export const useGameActions = () => {
 
         // Anfitrión
         forceActionPhase: () => send({ type: 'FORCE_ACTION_PHASE' }),
+        reopenProduction: () => send({ type: 'REOPEN_PRODUCTION' }),
         kickPlayer: (playerId: string | number) => send({ type: 'KICK_PLAYER', playerId }),
         endGame: () => send({ type: 'END_GAME' }),
     }), [send]);
