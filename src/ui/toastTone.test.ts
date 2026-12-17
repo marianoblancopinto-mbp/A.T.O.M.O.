@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toneFor } from './ToastHost';
+import { toneFor } from './toastTone';
 import type { MissionNotification } from '@atomo/shared';
 
 const n = (p: Partial<MissionNotification>): MissionNotification => ({ id: 1, type: 'CONQUEST', title: '', message: '', color: '', ...p });
