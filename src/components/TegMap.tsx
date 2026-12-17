@@ -135,7 +135,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             {/* Fases que bloquean el juego */}
             {inProduction && !productionHidden && (
                 <ProductionPhaseOverlay isSpectator={spectator} onOpenInventory={() => openInventory()}
-                    onHide={() => setHiddenRound(productionRound)} />
+                    onHide={() => setHiddenRound(productionRound)} onOpenMenu={() => setMobileSidebar(true)} />
             )}
             {battleState?.isActive && (battleState.phase === 'ATTACKER_COMMIT' || battleState.phase === 'DEFENDER_COMMIT'
                 ? <CommittedBattle battle={battleState} />

@@ -321,11 +321,14 @@ a { color: var(--cyan); }
 }
 .game-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .game-map { position: relative; flex: 1; min-height: 0; }
-.game-menu-toggle { display: none; position: absolute; top: 10px; left: 10px; z-index: var(--z-hud); }
+/* Por encima de la franja de producción y del panel del país: el menú siempre se alcanza. */
+.game-menu-toggle { display: none; position: absolute; top: 10px; left: 10px; z-index: calc(var(--z-panel) + 1); }
+.ui-btn.game-menu-inline { display: none; }
 .game-loading { display: grid; place-items: center; width: 100%; height: 100vh; color: var(--green); font-size: 1.3rem; letter-spacing: 3px; text-align: center; padding: 16px; }
 
 @media (max-width: 768px) {
   .game-menu-toggle { display: inline-flex; }
+  .ui-btn.game-menu-inline { display: inline-flex; }
 }
 
 /* Fila de objetivo / ítem de lista con estado y acciones */
@@ -411,7 +414,7 @@ a { color: var(--cyan); }
 .production-bar {
   position: relative; z-index: var(--z-hud);
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-  padding: 8px 16px 8px 64px;
+  padding: 8px 16px 8px 92px;
   background: rgba(2, 10, 2, 0.97); border-bottom: 1px solid var(--amber, var(--green));
 }
 .production-bar__text { flex: 1 1 220px; font-size: 0.85rem; }
