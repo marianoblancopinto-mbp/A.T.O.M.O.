@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useGameContext } from '../context/GameContext';
 import type { MissionNotification } from '@atomo/shared';
 import type { Tone } from './components';
@@ -22,6 +22,28 @@ const TONE_BY_TYPE: Record<MissionNotification['type'], Tone> = {
 };
 
 const MAX_VISIBLE = 3;
+/** En el celular, de a uno: el resto espera su turno. */
+const PHONE = '(max-width: 768px)';
+
+function useIsPhone(): boolean {
+    const [phone, setPhone] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(PHONE).matches);
+    useEffect(() => {
+        const mq = window.matchMedia?.(PHONE);
+        if (!mq) return;
+        const on = () => setPhone(mq.matches);
+        mq.addEventListener('change', on);
+        return () => mq.removeEventListener('change', on);
+    }, []);
+    return phone;
+}
+
+/** Una batalla se pinta según te toque: perder algo propio es rojo, ganarlo es verde. */
+export function toneFor(n: MissionNotification, me: unknown): Tone {
+    const mine = (id: unknown) => id != null && me != null && String(id) === String(me);
+    if (n.type === 'CONQUEST') return mine(n.defenderId) ? 'danger' : 'default';
+    if (n.type === 'NEUTRALIZED' && (n.attackerId != null || n.defenderId != null)) return mine(n.attackerId) ? 'danger' : 'default';
+    return TONE_BY_TYPE[n.type] ?? 'default';
+}
 
 const Toast: React.FC<{ tone: Tone; title: string; from?: string; ms: number; onClose: () => void; children: React.ReactNode }> = ({ tone, title, from, ms, onClose, children }) => {
     useEffect(() => {
@@ -43,6 +65,7 @@ const Toast: React.FC<{ tone: Tone; title: string; from?: string; ms: number; on
 
 export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean }> = ({ hidden }) => {
     const { state, multiplayer, dismissNotification, dismissedNotificationIds } = useGameContext();
+    const phone = useIsPhone();
 
     // Al conectarse sólo se muestra la última notificación, no el historial completo.
     const baseline = useRef<number | null>(null);
@@ -52,7 +75,7 @@ export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean 
 
     const visible = state.notifications
         .filter(n => n.id > (baseline.current ?? 0) && !dismissedNotificationIds.has(n.id) && !hidden?.(n))
-        .slice(-MAX_VISIBLE);
+        .slice(-(phone ? 1 : MAX_VISIBLE));
 
     return (
         <div className="ui-toasts" aria-live="polite">
@@ -61,10 +84,10 @@ export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean 
                     {multiplayer.error}
                 </Toast>
             )}
-            {visible.map(n => (
+            {!(phone && multiplayer.error) && visible.map(n => (
                 <Toast
                     key={n.id}
-                    tone={TONE_BY_TYPE[n.type] ?? 'default'}
+                    tone={toneFor(n, multiplayer.playerId)}
                     title={n.title}
                     from={n.playerName}
                     ms={n.type === 'NEUTRALIZED' || n.type === 'NUCLEAR_ALERT' ? 10000 : 6000}

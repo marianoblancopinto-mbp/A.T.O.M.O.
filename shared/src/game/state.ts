@@ -33,6 +33,9 @@ export interface MissionNotification {
     /** Si está definido, la notificación es PRIVADA: sólo la recibe ese jugador. */
     targetPlayerId?: string | number | null;
     missionId?: string;
+    /** Avisos de batalla: quién atacó y quién defendió (para pintarlo según le toque a cada uno). */
+    attackerId?: string | number;
+    defenderId?: string | number;
     /**
      * Aviso de una batalla en curso (p. ej. "OFENSIVA EN CURSO"). Deja de tener
      * sentido cuando la batalla termina, así que el motor lo borra al cerrarla.
