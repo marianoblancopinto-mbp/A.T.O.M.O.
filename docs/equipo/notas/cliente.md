@@ -32,3 +32,5 @@
 - 2026-12-17 — claude/project-thread-fifihu — T22e: informe de batalla en texto con el porqué de cada puntaje (`clashWhy`: bonus del ataque, carta que no coincide = 0, terreno); en celular las 3 rondas en fila y cartas chicas (`BattleCard` sin el ID).
 
 - 2026-12-17 (T22g bis): la marca de color propio ya no dice "Vos". Mariano (por voz): sin la palabra, que se entienda de otra manera. Ahora es una ficha redonda del color del jugador, con anillo blanco, brillo de su color y silueta de jugador adentro (`.my-color__token`); en el menú va seguida del nombre en su color. Sin texto en la barra del teléfono.
+
+- 2026-12-17 (T23): en una partida de prueba por correspondencia la producción se cerró antes de que Mariano produjera. Causa: el preturno usa el mismo plazo que cada jugada (el elegido en la sala, hasta "10 minutos (prueba)") y se cierra solo al vencer, pero la ventana de producción no mostraba ese reloj (y la barra del teléfono lo oculta durante la producción). Ahora la ventana muestra "Cierra en …" y la franja minimizada "· cierra en …". Pendiente de Mariano: si la producción debe tener un plazo propio.
