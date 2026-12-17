@@ -1,24 +1,54 @@
 # A.T.O.M.O. — Equipo
 
-Roles de Claude Code que trabajan A.T.O.M.O., con el esquema del equipo de SDC (un lead de
-producto y roles de detalle por módulo) achicado a este proyecto. Los roles de detalle siguen las
-tres carpetas del código: el **motor** (`shared/`, las reglas), el **servidor** (`server/` y el
+Quién trabaja A.T.O.M.O. y cómo. Sigue la plantilla de equipos de Ada (2026-12-17): un **experto
+de producto**, que es el lead, un **experto técnico** y tres **especialistas** que siguen las
+carpetas del código: el **motor** (`shared/`, las reglas), el **servidor** (`server/` y el
 despliegue) y el **cliente** (`src/`, la pantalla). Así la separación entre pantalla y fondo que
 pide el estándar de diseño queda protegida por el propio reparto: el cliente no puede escribir
-reglas, y el motor no puede tocar la pantalla. No hay rol de ingeniería aparte: las decisiones de
-estructura las toma producto con el rol que corresponda y quedan en `docs/DECISIONES.md`.
+reglas, y el motor no puede tocar la pantalla.
 
-Este archivo dice **qué roles hay, qué toca cada uno y cuáles están activos**. Lo mantiene
-producto; activar, desactivar o agregar un rol necesita el OK de Mariano.
+- **Tamaño:** grande: los dos expertos y tres especialistas.
+- **Lead:** el experto de producto (`producto`).
+- Los roles son **manuales** que una sesión lee para trabajar en ese puesto, no agentes prendidos
+  todo el tiempo: así se gasta poco. Una misma sesión puede tomar más de un puesto si la tarea es
+  chica (ver "Gastar poco"). Cada manual sigue el formato de un puesto de trabajo: qué esperamos,
+  qué queda fuera, cuándo frenar y discutir, y el perfil.
+
+Este archivo dice qué roles hay, qué toca cada uno y cuáles están activos. Lo mantiene el lead;
+agregar o cambiar un rol pasa por Ada (que diseña los equipos) y necesita el OK de Mariano.
+
+## A quién responde cada uno
+
+| Puesto | Posee | Responde a | Tiene la última palabra en |
+|---|---|---|---|
+| Experto técnico | cómo se construye y se corre: código, tests, despliegues, el estándar de diseño | Iris | las decisiones técnicas del proyecto, dentro del estándar de Iris |
+| Experto de producto | qué se hace y por qué: specs, prioridades, probar el resultado como usuario | el canal del product manager | el alcance y las prioridades del proyecto |
+| Lead | la lista de tareas, hablar con Mariano en el canal del proyecto, mergear según sus reglas | Mariano | el orden de trabajo |
+| Especialistas | motor, servidor y cliente, cada uno su carpeta | el experto técnico | nada por su cuenta |
+
+El lead es uno de los dos expertos o un especialista, nunca un agente aparte.
+
+## Cómo fluye el trabajo
+
+1. Mariano o el product manager le traen una idea al experto de producto.
+2. El experto de producto escribe una spec corta, dentro de lo que el flujo de trabajo, la
+   infraestructura y el código permiten.
+3. El experto técnico revisa que se pueda hacer, sugiere cambios y la parte en tareas.
+4. El lead ordena las tareas; una sesión hace cada una, con una rama y un PR.
+5. El experto de producto compara el resultado con la spec.
+
+Si los dos expertos no coinciden, lo hablan. En lo técnico decide Iris; en prioridades, el
+product manager.
 
 ## Roles
 
-| Rol | Nivel | Estado | Posee | Manual | Agente | Notas |
+| Rol | Puesto | Estado | Posee | Manual | Agente | Notas |
 |---|---|---|---|---|---|---|
-| producto | dirección (lead) | activo | `docs/TAREAS.md`, `docs/DECISIONES.md`, este archivo, `README.md`, `CLAUDE.md`, `docs/PRUEBA.md` | `manuales/producto.md` | — (sólo sesión principal) | `notas/producto.md` |
-| motor | detalle | activo | `shared/` (motor autoritativo, datos, tipos y sus tests) | `manuales/detalle.md` | `.claude/agents/motor.md` | `notas/motor.md` |
-| servidor | detalle | activo | `server/` (sala en vivo, sesión, API de correspondencia y sus tests), `scripts/`, `vercel.json`, `render.yaml`, `.github/`, `docs/API.md`, `package.json` y `package-lock.json` de la raíz | `manuales/detalle.md` | `.claude/agents/servidor.md` | `notas/servidor.md` |
-| cliente | detalle | activo | `src/`, `public/`, `index.html`, `vite.config.ts`, `tsconfig.app.json`, `eslint.config.js` | `manuales/detalle.md` | `.claude/agents/cliente.md` | `notas/cliente.md` |
+| producto | experto de producto · **lead** | activo | `docs/TAREAS.md`, las decisiones de juego y de producto en `docs/DECISIONES.md`, este archivo, `README.md`, `CLAUDE.md`, `docs/PRUEBA.md` | `manuales/producto.md` | — (sólo sesión principal) | `notas/producto.md` |
+| tecnico | experto técnico | activo | las decisiones técnicas en `docs/DECISIONES.md`, la arquitectura en `README.md`, el reparto de tareas entre motor, servidor y cliente | `manuales/tecnico.md` | — (sólo sesión principal) | `notas/tecnico.md` |
+| motor | especialista | activo | `shared/` (motor autoritativo, datos, tipos y sus tests) | `manuales/especialistas.md` | `.claude/agents/motor.md` | `notas/motor.md` |
+| servidor | especialista | activo | `server/` (sala en vivo, sesión, API de correspondencia y sus tests), `scripts/`, `vercel.json`, `render.yaml`, `.github/`, `docs/API.md`, `package.json` y `package-lock.json` de la raíz | `manuales/especialistas.md` | `.claude/agents/servidor.md` | `notas/servidor.md` |
+| cliente | especialista | activo | `src/`, `public/`, `index.html`, `vite.config.ts`, `tsconfig.app.json`, `eslint.config.js` | `manuales/especialistas.md` | `.claude/agents/cliente.md` | `notas/cliente.md` |
 
 Rutas relativas a `docs/equipo/` salvo las de `.claude/` y `docs/`.
 
@@ -27,8 +57,9 @@ edita desde acá.
 
 ## Cómo encaja el equipo
 
-- **Mariano** habla con producto (el lead) por el canal **atomo** de Claude. El merge de cada PR
-  es suyo.
+- **Mariano** habla con el lead (el experto de producto) por el canal **atomo** de Claude.
+- **Ada** diseña los equipos; el **canal del product manager** fija prioridades entre los
+  proyectos; **Iris** tiene la última palabra en lo técnico.
 - **Iris**, la supervisora de los equipos de Mariano, lee el repo de forma programada, revisa el
   proyecto contra el estándar de diseño y puede dejar issues para el lead con el título
   `[de Iris] …` y la etiqueta `solicitud`. No edita código.
@@ -44,14 +75,22 @@ edita desde acá.
   si algo difiere sólo entre plataformas, se anota en las notas del rol y se sigue.
 - **Gastar poco.** Mariano quiere el juego andando con el menor uso posible de Claude.
   - Tope por sesión: **2 tareas**.
-  - Una tarea chica la hace producto mismo **tomando el rol de la tarea** (lo dice en el PR y
+  - Una tarea chica la hace el lead mismo **tomando el rol de la tarea** (lo dice en el PR y
     respeta el alcance de ese rol), sin lanzar un subagente. Lanza un subagente del rol sólo
     cuando la tarea es grande o hay dos tareas en paralelo.
   - No se lee el repo entero: el README, la tarea y los archivos que la tarea nombra.
 - **Sesiones a la vez por rol:** 1.
-- **Git:** nadie commitea en `main`. Cada tarea es una rama y un PR. Desde D10 el lead mergea cuando todos
-  los chequeos pasan y le avisa a Mariano qué mergeó. Nada
-  de force-push ni de reescribir historia. Mensajes de commit en español.
+- **Git:** nadie commitea en `main` ni hace force-push a `main`. Una rama y un PR por tarea.
+  `git add <archivos>`, nunca `-A`. Sin reescribir historia. Mensajes de commit en español.
+- **Merge (regla de Mariano, 2026-12-17):** si el trabajo lo pidió Mariano, la sesión mergea su
+  propio PR cuando los chequeos pasan y está al día con `main`, sin pedirle permiso, y le cuenta
+  qué mergeó. Lo que se le ocurre a un agente o a una IA (por ejemplo, arreglos que salen de una
+  revisión) se le consulta antes. Para A.T.O.M.O. esto ya era así desde
+  D10.
+- **Uso:** gastar lo menos posible. Effort alto sólo para planificar, sesiones cortas, sin
+  repetir trabajo ni lanzar subagentes que no hacen falta.
+- **Estándar de diseño:** `docs/equipo/ESTANDAR-DISENO.md` vale siempre. Lo mantiene Iris: los cambios se le piden
+  con un issue `solicitud`.
 - **Lo que llega a `main` llega a los jugadores.** Vercel publica el cliente y la API de
   correspondencia con cada push a `main`, y Render publica el servidor en vivo. Cada PR tiene una
   vista previa de Vercel (el link aparece en el PR): ahí se prueba antes de pedir el merge.

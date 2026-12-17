@@ -16,8 +16,9 @@ npm run dev         # cliente (Vite)
 
 ## Equipo: cómo una sesión toma un rol
 
-El proyecto se trabaja con un equipo de roles (`docs/equipo/EQUIPO.md`): producto (lead), motor,
-servidor y cliente. Toda sesión nueva, antes de tocar nada:
+El proyecto se trabaja con un equipo de roles (`docs/equipo/EQUIPO.md`): experto de producto
+(`producto`, lead), experto técnico (`tecnico`) y los especialistas motor, servidor y cliente.
+Toda sesión nueva, antes de tocar nada:
 
 1. **Identifica su rol**: el que nombra el pedido; si no nombra ninguno y la tarea cae claramente
    en uno, toma ese y lo dice. Una sesión para "lo que toque" es **producto**.

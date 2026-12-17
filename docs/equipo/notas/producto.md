@@ -19,3 +19,4 @@
 - 2026-12-15 — claude/project-thread-fifihu — merge de #10; batalla completa probada en el sitio (`c86abjvmg`).
 - 2026-12-15 — claude/project-thread-fifihu — merge de #13; D10: el lead mergea sus PRs cuando pasan los chequeos.
 - 2026-12-16 — claude/project-thread-fifihu — T13 (D11): cuentas con alias y PIN (PR #15). En cola: ventana de producción ocultable, varios ataques por turno, terminar partida, inventario por tipo.
+- 2026-12-17 — claude/project-thread-vppbo5 — equipo pasado a la plantilla de Ada: producto es el experto de producto y lead; nuevo experto técnico (`tecnico`); motor, servidor y cliente quedan como especialistas.
