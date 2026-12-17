@@ -258,6 +258,8 @@ export function nextRound(state: GameState, actorId: unknown): EngineResult {
             message: `LAS FUERZAS DE ${b.attacker.name.toUpperCase()} HAN TOMADO EL CONTROL DE ${regionTitle(b.targetRegionId).toUpperCase()}.`,
             color: b.attacker.color,
             playerName: b.attacker.name,
+            attackerId: b.attacker.id,
+            defenderId: b.defender.id,
         });
     }
     return ok(next);

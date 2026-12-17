@@ -26,3 +26,4 @@
 - 2026-12-17 — claude/project-thread-fifihu — T21: `useMapPanZoom` (viewBox por dedo/pellizco/rueda, zoom inicial en vertical); `.game-menu-toggle` sobre `--z-panel`; Menú dentro de la ventana de producción en ≤768 px. Probado en Chromium a 390×844 con toque real.
 - 2026-12-17 — claude/project-thread-fifihu — T22b: `TurnBar` (≤768 px): Menú, turno, plazo y Terminar turno arriba del mapa; reemplaza el botón Menú flotante.
 - 2026-12-17 — claude/project-thread-fifihu — T22g: `MyColor` (cuadrito + "Vos") en la barra de turno del celular y arriba de la barra lateral con el nombre propio en su color.
+- 2026-12-17 — claude/project-thread-fifihu — T22c: en ≤768 px `ToastHost` muestra un aviso por vez (un error de orden tapa a los demás); `toneFor` pinta batallas según el jugador (perder propio = rojo).

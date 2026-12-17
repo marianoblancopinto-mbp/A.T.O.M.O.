@@ -149,6 +149,8 @@ export function resolveCommitted(state: GameState, defense: Card[], autoDefended
             message: `LAS FUERZAS DE ${b.attacker.name.toUpperCase()} HAN TOMADO EL CONTROL DE ${region.toUpperCase()} (${attackerWins}-${3 - attackerWins}).`,
             color: b.attacker.color,
             playerName: b.attacker.name,
+            attackerId: b.attacker.id,
+            defenderId: b.defender.id,
         });
     } else {
         next = notify(next, {
@@ -157,6 +159,8 @@ export function resolveCommitted(state: GameState, defense: Card[], autoDefended
             message: `${b.defender.name} resistió el ataque de ${b.attacker.name} sobre ${region} (${3 - attackerWins}-${attackerWins}).`,
             color: b.defender.color,
             playerName: b.defender.name,
+            attackerId: b.attacker.id,
+            defenderId: b.defender.id,
         });
     }
     return next;
