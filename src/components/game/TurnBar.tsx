@@ -29,10 +29,15 @@ export const TurnBar: React.FC<{ onOpenMenu: () => void; onEndTurn: () => void; 
     );
 };
 
-/** Marca de color propio: cada jugador ve en su pantalla qué color es. */
+/**
+ * Marca de color propio: cada jugador ve en su pantalla qué color es, sin
+ * palabras: una ficha de su color, con anillo y silueta de jugador.
+ */
 export const MyColor: React.FC<{ color: string; name?: string }> = ({ color, name }) => (
-    <span className="my-color" title="Tu color">
-        <span className="my-color__swatch" style={{ background: color }} aria-hidden="true" />
-        <span>Vos{name && <> · <strong style={{ color }}>{name}</strong></>}</span>
+    <span className="my-color" title="Tu color" aria-label="Tu color">
+        <span className="my-color__token" style={{ background: color, boxShadow: `0 0 0 2px ${color}, 0 0 10px ${color}` }} aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="12" height="12"><circle cx="8" cy="5" r="3" /><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" /></svg>
+        </span>
+        {name && <strong style={{ color }}>{name}</strong>}
     </span>
 );
