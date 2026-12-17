@@ -32,11 +32,11 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
     // --- Año nuevo y turno: se detectan por cambios y quedan en cola.
     const [pendingYear, setPendingYear] = useState<number | null>(null);
     const [pendingTurn, setPendingTurn] = useState(false);
-    const prevYear = useRef(gameDate.getFullYear());
+    const prevYear = useRef(gameDate.getUTCFullYear());
     const prevTurn = useRef<number | null>(null);
 
     useEffect(() => {
-        const year = gameDate.getFullYear();
+        const year = gameDate.getUTCFullYear();
         if (year > prevYear.current) setPendingYear(year);
         prevYear.current = year;
     }, [gameDate]);

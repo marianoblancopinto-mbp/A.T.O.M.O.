@@ -47,7 +47,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const isMyTurn = !!multiplayer.playerId && String(currentPlayer.id) === String(multiplayer.playerId);
     const close = () => onCloseMobile?.();
     const go = (fn: () => void) => () => { fn(); close(); };
-    const month = (gameDate.getMonth() + 1).toString().padStart(2, '0');
+    const month = (gameDate.getUTCMonth() + 1).toString().padStart(2, '0');
 
     return (
         <aside className={`sidebar${mobileOpen ? ' sidebar--open' : ''}`} aria-label="Panel de mando">
@@ -89,7 +89,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 <div className="sidebar__host sidebar__group" data-tone="danger">
                     <div className="ui-kicker">Control de anfitrión</div>
                     {/* TEMPORAL: reabrir la producción del primer año (ver reopenProduction). */}
-                    {state.roundPhase === 'ACTION' && state.gameDate.getFullYear() === 2100 && !state.battleState && (
+                    {state.roundPhase === 'ACTION' && state.gameDate.getUTCFullYear() === 2100 && !state.battleState && (
                         <Button size="sm" tone="warn" block onClick={actions.reopenProduction}>Reabrir producción</Button>
                     )}
                     {players.filter(p => !p.isEliminated && String(p.id) !== String(multiplayer.playerId)).map(p => (
@@ -127,7 +127,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 </div>
             )}
 
-            <div className="sidebar__foot">Fecha: {month}/{gameDate.getFullYear()} · sistema online</div>
+            <div className="sidebar__foot">Fecha: {month}/{gameDate.getUTCFullYear()} · sistema online</div>
         </aside>
     );
 };

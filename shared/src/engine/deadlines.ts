@@ -52,12 +52,12 @@ export function syncDeadline(prev: GameState | null, next: GameState, now: numbe
     }
 
     if (next.roundPhase === 'PRODUCTION') {
-        const newRound = !prev || prev.roundPhase !== 'PRODUCTION' || next.gameDate.getFullYear() !== prev.gameDate.getFullYear();
+        const newRound = !prev || prev.roundPhase !== 'PRODUCTION' || next.gameDate.getUTCFullYear() !== prev.gameDate.getUTCFullYear();
         return newRound || next.deadline?.kind !== 'production' ? { ...next, deadline: { kind: 'production', at: now + T } } : next;
     }
 
     const turnChanged = !prev || prev.roundPhase !== 'ACTION' || prev.currentPlayerIndex !== next.currentPlayerIndex
-        || prev.gameDate.getFullYear() !== next.gameDate.getFullYear() || prev.turnOrderIndex !== next.turnOrderIndex;
+        || prev.gameDate.getUTCFullYear() !== next.gameDate.getUTCFullYear() || prev.turnOrderIndex !== next.turnOrderIndex;
     if (turnChanged || next.deadline?.kind !== 'turn') return { ...next, deadline: { kind: 'turn', at: now + T } };
     return next;
 }

@@ -26,7 +26,7 @@ export const ConfidentialInfoModal: React.FC<{ onClose: () => void }> = ({ onClo
     const hasDesign = me.specialCards.some(c => c.name === DESIGN_NAME);
     const mineral = me.specialCards.find(c => c.type === 'SECRET_MINERAL');
     const site = me.secretMineralLocation;
-    const year = state.gameDate.getFullYear();
+    const year = state.gameDate.getUTCFullYear();
 
     const missions = getSpecialMissions(state.proxyWarCountry).filter(m =>
         m.visibleFor.some(owns) || me.activeSpecialMissions.some(a => a.id === m.id) || me.specialCards.some(c => c.name === m.title));

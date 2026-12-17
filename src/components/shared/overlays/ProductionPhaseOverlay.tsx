@@ -61,7 +61,7 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
     return (
         <Modal
             layer="screen"
-            kicker={`Preturno · Año ${state.gameDate.getFullYear()}`}
+            kicker={`Preturno · Año ${state.gameDate.getUTCFullYear()}`}
             title="Fase de producción"
             size="md"
             footer={isSpectator ? (onHide && <Button variant="ghost" onClick={onHide}>Ver mapa</Button>) : <>

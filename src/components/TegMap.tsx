@@ -44,7 +44,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const [inventoryFilter, setInventoryFilter] = useState<string | null>(null);
     const [mobileSidebar, setMobileSidebar] = useState(false);
     // Preturno minimizado para mirar el mapa. Vuelve a abrirse en cada ronda nueva.
-    const productionRound = roundPhase === 'PRODUCTION' ? state.gameDate.getFullYear() : null;
+    const productionRound = roundPhase === 'PRODUCTION' ? state.gameDate.getUTCFullYear() : null;
     const [hiddenRound, setHiddenRound] = useState<number | null>(null);
     const productionHidden = hiddenRound !== null && hiddenRound === productionRound;
     // Ofensivas por correspondencia que esperan mi defensa: se responden de a una.

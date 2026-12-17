@@ -80,7 +80,7 @@ export function advanceTurn(state: GameState, random: Random): GameState {
 
     const monthsMax = Math.floor(12 / (players.length || 1));
     const date = new Date(state.gameDate);
-    date.setMonth(date.getMonth() + Math.floor(random() * (monthsMax + 1)));
+    date.setUTCMonth(date.getUTCMonth() + Math.floor(random() * (monthsMax + 1)));
     next.gameDate = date;
 
     // Siguiente jugador no eliminado dentro de la ronda.
@@ -123,7 +123,7 @@ export function advanceTurn(state: GameState, random: Random): GameState {
         const order = shuffled(activeIdx, random);
         next = {
             ...next,
-            gameDate: new Date(state.gameDate.getFullYear() + 1, 0, 1),
+            gameDate: new Date(Date.UTC(state.gameDate.getUTCFullYear() + 1, 0, 1)),
             turnOrder: order,
             turnOrderIndex: 0,
             roundPhase: 'PRODUCTION',
@@ -191,7 +191,7 @@ export function forceActionPhase(state: GameState, actorId: unknown): EngineResu
 export function reopenProduction(state: GameState, actorId: unknown): EngineResult {
     if (!isHost(state, actorId)) return fail('Sólo el anfitrión puede reabrir la producción.');
     if (state.roundPhase !== 'ACTION') return fail('La producción ya está abierta.');
-    if (state.gameDate.getFullYear() !== 2100) return fail('Sólo se puede reabrir en el primer año.');
+    if (state.gameDate.getUTCFullYear() !== 2100) return fail('Sólo se puede reabrir en el primer año.');
     if (state.battleState || (state.pendingDefenses ?? []).length) return fail('Hay una batalla en curso.');
     const host = getPlayer(state, actorId);
     return ok(notify({ ...state, roundPhase: 'PRODUCTION', productionReadyIds: [] }, {

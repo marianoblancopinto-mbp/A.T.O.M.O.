@@ -57,7 +57,7 @@ describe('correspondencia: plazos', () => {
     it('aplica en orden varios plazos vencidos mientras nadie miraba', () => {
         const s = toAction(newGame());
         const later = applyDeadlines(s, T0 + 10 * 60 * MIN, seededRandom(1));
-        expect(later.gameDate.getFullYear()).toBeGreaterThan(2100);
+        expect(later.gameDate.getUTCFullYear()).toBeGreaterThan(2100);
         expect(later.deadline!.at).toBeGreaterThan(T0 + 10 * 60 * MIN);
     });
 });

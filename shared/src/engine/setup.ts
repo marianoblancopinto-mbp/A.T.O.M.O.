@@ -115,7 +115,7 @@ export function createGame(seats: SeatInfo[], hostId: string, settings: GameSett
         turnOrder,
         turnOrderIndex: 0,
         currentPlayerIndex: turnOrder[0],
-        gameDate: new Date(2100, 0, 1),
+        gameDate: new Date(Date.UTC(2100, 0, 1)),
         settings,
         proxyWarCountry: settings.proxyWarCountry,
         roundPhase: 'PRODUCTION',

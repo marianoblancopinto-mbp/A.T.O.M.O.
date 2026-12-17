@@ -36,8 +36,8 @@ function humanStep(s: GameState): GameState | null {
 
 function playRounds(s: GameState, years: number, seed = 1): GameState {
     const random = seededRandom(seed);
-    const start = s.gameDate.getFullYear();
-    for (let guard = 0; guard < 2000 && s.gameDate.getFullYear() < start + years && !s.winner; guard++) {
+    const start = s.gameDate.getUTCFullYear();
+    for (let guard = 0; guard < 2000 && s.gameDate.getUTCFullYear() < start + years && !s.winner; guard++) {
         const r = runBots(s, BOTS, { random, now: T0 });
         expect(r.steps).toBeLessThan(250);
         s = r.state;
@@ -73,7 +73,7 @@ describe('bots', () => {
         const before = newGame();
         const neutralBefore = Object.values(before.owners).filter(o => o == null).length;
         const s = playRounds(before, 6);
-        expect(s.gameDate.getFullYear() >= before.gameDate.getFullYear() + 6 || !!s.winner).toBe(true);
+        expect(s.gameDate.getUTCFullYear() >= before.gameDate.getUTCFullYear() + 6 || !!s.winner).toBe(true);
         const neutralAfter = Object.values(s.owners).filter(o => o == null).length;
         const botLand = BOTS.map(b => ownedRegions(s, b).length).reduce((a, b) => a + b, 0);
         const botLandBefore = BOTS.map(b => ownedRegions(before, b).length).reduce((a, b) => a + b, 0);
@@ -84,7 +84,7 @@ describe('bots', () => {
     it('también juegan en vivo (batalla ronda por ronda)', () => {
         const s = playRounds(newGame('live', 13), 3, 7);
         expect(s.battleState).toBeNull();
-        expect(s.gameDate.getFullYear()).toBeGreaterThanOrEqual(newGame('live', 13).gameDate.getFullYear() + 3);
+        expect(s.gameDate.getUTCFullYear()).toBeGreaterThanOrEqual(newGame('live', 13).gameDate.getUTCFullYear() + 3);
     });
 
     it('evalúan los tratados: aceptan lo que les conviene y rechazan lo que no', () => {
