@@ -2,6 +2,7 @@ import React from 'react';
 import { useGameContext } from '../../../context/GameContext';
 import { useGameActions } from '../../../hooks/useGameActions';
 import { Modal, Section, Button } from '../../../ui/components';
+import { useCountdown } from '../../../hooks/useCountdown';
 
 /**
  * PRETURNO — fase de producción simultánea al inicio de la ronda. Tapa el
@@ -18,13 +19,21 @@ function useReady() {
     return { ready, active, localReady, readyCount: active.filter(p => ready.has(String(p.id))).length };
 }
 
+/** Correspondencia: cuánto falta para que el preturno se cierre solo. */
+function useProductionClock() {
+    const { state, multiplayer } = useGameContext();
+    const at = multiplayer.pace === 'async' && state.deadline?.kind === 'production' ? state.deadline.at : null;
+    return useCountdown(at);
+}
+
 export const ProductionBar: React.FC<{ onOpenInventory: () => void; onShow: () => void; isSpectator?: boolean }> = ({ onOpenInventory, onShow, isSpectator = false }) => {
     const actions = useGameActions();
     const { active, localReady, readyCount } = useReady();
+    const left = useProductionClock();
     return (
         <div className="production-bar" role="region" aria-label="Fase de producción">
             <span className="production-bar__text">
-                <strong>Fase de producción</strong> · {readyCount}/{active.length} listos
+                <strong>Fase de producción</strong> · {readyCount}/{active.length} listos{left && <> · cierra en {left}</>}
             </span>
             {!isSpectator && <Button size="sm" onClick={onOpenInventory}>Producir suministros</Button>}
             {!isSpectator && <Button size="sm" variant={localReady ? 'secondary' : 'primary'} onClick={() => actions.setProductionReady(!localReady)}>{localReady ? 'Cancelar listo' : 'Estoy listo'}</Button>}
@@ -40,6 +49,7 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
     const ready = new Set(state.productionReadyIds.map(String));
     const active = state.players.filter(p => !p.isEliminated);
     const localReady = !!localId && ready.has(String(localId));
+    const left = useProductionClock();
 
     return (
         <Modal
@@ -59,6 +69,7 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
             </>}
         >
             <p className="ui-text"><strong>Durante la ronda ya no se puede producir.</strong></p>
+            {left && <p className="ui-text production-clock">Cierra en <strong>{left}</strong></p>}
             <Section title={`Comandantes listos · ${active.filter(p => ready.has(String(p.id))).length}/${active.length}`}>
                 {active.map(p => {
                     const isReady = ready.has(String(p.id));
