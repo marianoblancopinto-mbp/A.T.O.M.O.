@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BattleOverlay } from './BattleOverlay';
 import { MapRender } from './game/MapRender';
 import { SidebarPanel } from './game/SidebarPanel';
+import { TurnBar } from './game/TurnBar';
 import { RegionInfoPanel } from './game/RegionInfoPanel';
 import { ResourceCatalogModal } from './game/ResourceCatalogModal';
 import { ConfidentialInfoModal } from './game/ConfidentialInfoModal';
@@ -17,7 +18,7 @@ import { REGIONS } from '../data/mapRegions';
 import { useBattleState } from '../hooks/useBattleState';
 import { useGameContext } from '../context/GameContext';
 import { useGameActions } from '../hooks/useGameActions';
-import { Modal, Option, Button } from '../ui/components';
+import { Modal, Option } from '../ui/components';
 import { ToastHost } from '../ui/ToastHost';
 import { OperationProvider, useOpenOperation } from '../ui/operations/OperationModal';
 import type { OperationId } from '../ui/operations/specs';
@@ -104,7 +105,8 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
 
             <div className="game-main">
                 {!spectator && (
-                    <Button size="sm" className="game-menu-toggle" onClick={() => setMobileSidebar(true)}>Menú</Button>
+                    <TurnBar onOpenMenu={() => setMobileSidebar(true)} showTurn={!inProduction}
+                        onEndTurn={() => { actions.endTurn(); setSelectedRegionId(null); }} />
                 )}
                 {inProduction && productionHidden && (
                     <ProductionBar isSpectator={spectator} onOpenInventory={() => openInventory()} onShow={() => setHiddenRound(null)} />
