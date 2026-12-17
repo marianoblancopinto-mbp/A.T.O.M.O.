@@ -50,3 +50,11 @@
 - No hay acceso a la base, así que se agregó un botón temporal para el anfitrión, en el menú (Control de anfitrión),
   sólo en el año 2100 y sin batallas. Comando REOPEN_PRODUCTION (motor: reopenProduction).
 - **Sacarlo** (botón, comando y test) apenas Mariano confirme que produjo.
+
+## T24 — el año del juego se veía un año antes en Argentina (2026-12-17)
+
+- El servidor (Vercel/Render, en UTC) arma la fecha 1/1/2100 a las 00:00 UTC; el teléfono en Argentina (UTC−3) la leía
+  con la hora local: 31/12/2099. Por eso "Reabrir producción" (condición año 2100) no aparecía en la partida real,
+  y la fecha del menú decía 12/2099.
+- Arreglo: motor y cliente usan sólo la fecha en UTC (Date.UTC, getUTCFullYear, getUTCMonth, setUTCMonth).
+  Las partidas guardadas no cambian (ya estaban en UTC). Probado con el navegador en hora de Buenos Aires.

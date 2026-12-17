@@ -224,7 +224,7 @@ function borderWith(view: GameState, meId: unknown, otherId: unknown): { mine: s
  */
 function treatyProposal(view: GameState, me: PlayerData): Command | null {
     if (view.treaties.some(t => t.status === 'PENDING_APPROVAL' && sameId(t.creatorId, me.id))) return null;
-    const year = view.gameDate.getFullYear();
+    const year = view.gameDate.getUTCFullYear();
     const mine = regionCount(view, me.id);
     const rivals = view.players
         .filter(o => !sameId(o.id, me.id) && !o.isEliminated)

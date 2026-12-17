@@ -187,7 +187,7 @@ describe('ronda y privacidad de notificaciones', () => {
         let s = toAction(newGame());
         s = run(s, current(s), { type: 'END_TURN' });
         s = run(s, current(s), { type: 'END_TURN' });
-        expect(s.gameDate.getFullYear()).toBe(2101);
+        expect(s.gameDate.getUTCFullYear()).toBe(2101);
         expect(s.roundPhase).toBe('PRODUCTION');
     });
     it('perder el país de un silo destruye el silo y avisa sólo a su dueño', () => {

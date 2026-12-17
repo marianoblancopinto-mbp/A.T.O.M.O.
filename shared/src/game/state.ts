@@ -169,7 +169,7 @@ export const initialState: GameState = {
     owners: {},
     productionDeck: null,
     regionResources: null,
-    gameDate: new Date(2100, 0, 1),
+    gameDate: new Date(Date.UTC(2100, 0, 1)),
     turnOrder: [],
     turnOrderIndex: 0,
     notifications: [],
@@ -234,5 +234,5 @@ export function toGameDate(v: unknown): Date {
         const d = new Date(typeof v === 'string' ? v : Number(v));
         if (!isNaN(d.getTime())) return d;
     }
-    return new Date(2100, 0, 1);
+    return new Date(Date.UTC(2100, 0, 1));
 }
