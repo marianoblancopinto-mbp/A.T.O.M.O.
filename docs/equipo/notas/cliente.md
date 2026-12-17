@@ -28,3 +28,4 @@
 - 2026-12-17 — claude/project-thread-fifihu — T22g: `MyColor` (cuadrito + "Vos") en la barra de turno del celular y arriba de la barra lateral con el nombre propio en su color.
 - 2026-12-17 — claude/project-thread-fifihu — T22c: en ≤768 px `ToastHost` muestra un aviso por vez (un error de orden tapa a los demás); `toneFor` pinta batallas según el jugador (perder propio = rojo).
 - 2026-12-17 — claude/project-thread-fifihu — T22d: `useIsPhone` (≤768 px o ≤500 px de alto); Inventario en celular con pestañas Suministros/Tecnologías/Materias (elegir tecnología pasa a Materias, las compatibles primero); diálogos compactos con poca altura; `toneFor` movido a `toastTone.ts`.
+- 2026-12-17 — claude/project-thread-fifihu — T22f: menos texto (D12): producción deja sólo "Durante la ronda ya no se puede producir."; barra de producción sin "tocá un país…"; batalla con una línea de regla; "Tu mano"; sala sin "Compartí el ID…" ni el párrafo de correspondencia.

@@ -24,7 +24,7 @@ export const ProductionBar: React.FC<{ onOpenInventory: () => void; onShow: () =
     return (
         <div className="production-bar" role="region" aria-label="Fase de producción">
             <span className="production-bar__text">
-                <strong>Fase de producción</strong> · {readyCount}/{active.length} listos · tocá un país para ver sus recursos
+                <strong>Fase de producción</strong> · {readyCount}/{active.length} listos
             </span>
             {!isSpectator && <Button size="sm" onClick={onOpenInventory}>Producir suministros</Button>}
             {!isSpectator && <Button size="sm" variant={localReady ? 'secondary' : 'primary'} onClick={() => actions.setProductionReady(!localReady)}>{localReady ? 'Cancelar listo' : 'Estoy listo'}</Button>}
@@ -58,11 +58,7 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
                 <Button variant="primary" onClick={() => actions.setProductionReady(!localReady)}>{localReady ? 'Cancelar listo' : 'Estoy listo'}</Button>
             </>}
         >
-            <p className="ui-text">
-                Todos los comandantes producen <strong>en simultáneo</strong>, combinando materias primas y tecnologías.
-                Cada suministro queda radicado en el país de origen de la materia prima. <strong>Durante la ronda ya no se puede producir</strong>:
-                decidí ahora qué vas a necesitar.
-            </p>
+            <p className="ui-text"><strong>Durante la ronda ya no se puede producir.</strong></p>
             <Section title={`Comandantes listos · ${active.filter(p => ready.has(String(p.id))).length}/${active.length}`}>
                 {active.map(p => {
                     const isReady = ready.has(String(p.id));

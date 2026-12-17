@@ -162,12 +162,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                                 </div>
                             ))}
                         </Section>
-                        <p className="ui-muted" style={{ fontSize: '0.85rem' }}>Compartí el ID para que se unan otros comandantes (2 a 8).</p>
                         {pace === 'async' && (
                             <Section title="Partida por correspondencia">
-                                <p className="ui-text" style={{ fontSize: '0.9rem' }}>
-                                    Cada comandante juega cuando puede. Si alguien no actúa antes del plazo, el sistema actúa por él.
-                                </p>
                                 <label className="ui-muted" style={{ fontSize: '0.8rem' }} htmlFor="turn-minutes">Plazo para cada jugada</label>
                                 <select id="turn-minutes" className="ui-select" disabled={!isHost}
                                     value={gameSettings?.turnMinutes ?? 1440}

@@ -77,8 +77,8 @@ export const CommittedBattle: React.FC<{ battle: BattleState; pending?: { index:
                 </> : <Button variant="primary" onClick={() => setMinimized(b.phase)}>Seguir jugando</Button>}
             >
                 <p className="ui-note">{status}.{' '}
-                    {isDefender && mustAct && 'Ves qué tipo de tropa ataca en cada ronda, pero no su calidad. Tu carta sólo suma su tier si es del mismo regimiento.'}
-                    {isAttacker && mustAct && 'El defensor va a ver qué tipo de tropa mandás en cada ronda, pero no su tier.'}
+                    {isDefender && mustAct && 'Tu carta suma su tier sólo si es del mismo regimiento que el ataque.'}
+                    {isAttacker && mustAct && 'El defensor ve el regimiento de cada ronda, no su tier.'}
                 </p>
 
                 <Section title="Rondas">
@@ -101,7 +101,7 @@ export const CommittedBattle: React.FC<{ battle: BattleState; pending?: { index:
                 </Section>
 
                 {mustAct && (
-                    <Section title="Tu mano (tocá una carta para ponerla en la próxima ronda libre)">
+                    <Section title="Tu mano">
                         <div className="ui-row" style={{ justifyContent: 'center', gap: 10 }}>
                             {hand.map(c => <BattleCard key={c.id} card={c} role={isAttacker ? 'attacker' : 'defender'} highlight onClick={() => place(c)} />)}
                         </div>
