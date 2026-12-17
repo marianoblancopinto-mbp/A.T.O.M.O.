@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, needsAiMove, aiMove, validAttackSources,
-    availableCards, reconcile, type GameState, type EngineContext } from '../index';
+    availableCards, reconcile, botCandidates, type GameState, type EngineContext } from '../index';
 import { TECHNOLOGY_REQUIREMENTS, type TechnologyType } from '../productionTypes';
 
 const ctx = (seed = 1): EngineContext => ({ random: seededRandom(seed), now: 0 });
@@ -183,5 +183,18 @@ describe('ronda y privacidad de notificaciones', () => {
         expect(n.title).toBe('SILO DESTRUIDO');
         expect(projectFor(r, 'B').notification?.title).toBe('SILO DESTRUIDO');
         expect(projectFor(r, 'A').notification?.title).not.toBe('SILO DESTRUIDO');
+    });
+    it('el diseño nuclear completado le llega sólo a quien lo hizo (la carrera nuclear es secreta)', () => {
+        let done: GameState | null = null;
+        for (let seed = 1; seed < 300 && !done; seed++) {
+            const s = newGame(seed);
+            for (const who of ['A', 'B']) {
+                const cmd = botCandidates(projectFor(s, who), who, seededRandom(seed)).find(c => c.type === 'GENERATE_NUCLEAR_DESIGN');
+                if (!cmd) continue;
+                const r = executeCommand(s, who, cmd, ctx());
+                if (r.ok) { done = r.state; expect(projectFor(done, who).notification?.title).toBe('DISEÑO COMPLETADO'); expect(projectFor(done, who === 'A' ? 'B' : 'A').notification?.title).not.toBe('DISEÑO COMPLETADO'); break; }
+            }
+        }
+        expect(done).not.toBeNull();
     });
 });
