@@ -23,3 +23,4 @@
 - 2026-12-16 — claude/project-thread-fifihu — T18: sitio instalable (manifest, íconos, `sw.js` sin caché a propósito: no cachear API ni estado de partida).
 - 2026-12-16 — claude/project-thread-fifihu — T19: inicio sólo con "A.T.O.M.O."; sin `meta` en las opciones del lobby; principio D12 (poco texto).
 - 2026-12-16 — claude/project-thread-fifihu — T20: `useAccount().isDev`; en el inicio, Dev ve un selector "Sin IAs / N IAs"; con IAs se oculta En vivo/Correspondencia y se crea en Correspondencia con plazo de 48 h.
+- 2026-12-17 — claude/project-thread-fifihu — T21: `useMapPanZoom` (viewBox por dedo/pellizco/rueda, zoom inicial en vertical); `.game-menu-toggle` sobre `--z-panel`; Menú dentro de la ventana de producción en ≤768 px. Probado en Chromium a 390×844 con toque real.

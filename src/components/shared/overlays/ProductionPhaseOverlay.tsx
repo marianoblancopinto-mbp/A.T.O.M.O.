@@ -33,7 +33,7 @@ export const ProductionBar: React.FC<{ onOpenInventory: () => void; onShow: () =
     );
 };
 
-export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onHide?: () => void; isSpectator?: boolean }> = ({ onOpenInventory, onHide, isSpectator = false }) => {
+export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onHide?: () => void; onOpenMenu?: () => void; isSpectator?: boolean }> = ({ onOpenInventory, onHide, onOpenMenu, isSpectator = false }) => {
     const { state, multiplayer } = useGameContext();
     const actions = useGameActions();
     const localId = multiplayer.playerId;
@@ -48,6 +48,7 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
             title="Fase de producción"
             size="md"
             footer={isSpectator ? (onHide && <Button variant="ghost" onClick={onHide}>Ver mapa</Button>) : <>
+                {onOpenMenu && <Button variant="ghost" className="game-menu-inline" onClick={onOpenMenu}>Menú</Button>}
                 {onHide && <Button variant="ghost" onClick={onHide} title="Minimiza esta ventana para mirar el mapa completo y tocar países.">Ver mapa</Button>}
                 {multiplayer.isHost && (
                     <Button variant="ghost" tone="warn" onClick={actions.forceActionPhase}

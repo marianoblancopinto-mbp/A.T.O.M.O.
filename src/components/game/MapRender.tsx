@@ -1,8 +1,9 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { REGIONS } from '../../data/mapRegions';
 import { MARITIME_ROUTES, WRAPAROUND_ROUTES } from '../../data/mapData';
 import { useGameContext } from '../../context/GameContext';
 import { useTegMapHelpers } from '../../hooks/useTegMapHelpers';
+import { useMapPanZoom } from '../../hooks/useMapPanZoom';
 
 interface MapRenderProps {
     selectedRegionId: string | null;
@@ -24,14 +25,20 @@ export const MapRender: React.FC<MapRenderProps> = ({ selectedRegionId, onRegion
         return getRegionCenter(region);
     }, [getRegionCenter]);
 
+    const svgRef = useRef<SVGSVGElement>(null);
+    const panZoom = useMapPanZoom(svgRef);
 
     return (
         <svg
-            viewBox="0 0 1700.79 835"
+            ref={svgRef}
+            {...panZoom}
             style={{
                 width: '100%',
                 height: '100%',
-                display: 'block'
+                display: 'block',
+                // El mapa se mueve y se agranda con el dedo; la página no.
+                touchAction: 'none',
+                userSelect: 'none',
             }}
             preserveAspectRatio="xMidYMid meet"
             role="group"
@@ -43,7 +50,7 @@ export const MapRender: React.FC<MapRenderProps> = ({ selectedRegionId, onRegion
                     <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#00ff00" strokeWidth="1" opacity="0.3" />
                 </pattern>
             </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" pointerEvents="none" />
+            <rect x="-1700" y="-1700" width="5100" height="4235" fill="url(#grid)" pointerEvents="none" />
 
             {/* Maritime Routes - Rendered BEHIND regions */}
             {MARITIME_ROUTES.map(([id1, id2], index) => {

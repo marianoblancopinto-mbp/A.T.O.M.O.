@@ -308,4 +308,16 @@ tarea nueva (T10, T11…), con el mismo formato.
   tomar ese alias); `POST /api/games` con `bots` (1 a 7, sólo Dev) sienta esas IAs y arranca ya;
   las IAs juegan en el mismo pedido de cada jugada y al consultar. En la pantalla, Dev elige
   cuántas IAs.
+- **Estado:** hecho (PR #22).
+
+### T21 — Celular: mapa que se mueve y menú en producción
+- **Rol:** cliente. Reporte de Mariano (2026-12-17), jugando en el celular: el mapa no se puede mover
+  de lado a lado, y en la fase de producción no se llega al menú (ni a las misiones).
+- **Qué:** el mapa se arrastra con un dedo, se agranda pellizcando (o con la rueda en la compu); en
+  un celular vertical arranca agrandado. Un arrastre no selecciona país; un toque sí. El botón Menú
+  queda por encima de la franja de producción, y la ventana de producción trae su propio Menú en
+  pantallas chicas.
+- **Causa:** el mapa era un dibujo fijo que se achicaba al ancho de la pantalla; el botón Menú estaba
+  en la misma capa que la franja de producción (que lo tapaba) y debajo de la ventana de producción.
+  Nadie lo había probado en tamaño celular.
 - **Estado:** en PR.
