@@ -34,3 +34,12 @@
 - 2026-12-17 (T22g bis): la marca de color propio ya no dice "Vos". Mariano (por voz): sin la palabra, que se entienda de otra manera. Ahora es una ficha redonda del color del jugador, con anillo blanco, brillo de su color y silueta de jugador adentro (`.my-color__token`); en el menú va seguida del nombre en su color. Sin texto en la barra del teléfono.
 
 - 2026-12-17 (T23): en una partida de prueba por correspondencia la producción se cerró antes de que Mariano produjera. Causa: el preturno usa el mismo plazo que cada jugada (el elegido en la sala, hasta "10 minutos (prueba)") y se cierra solo al vencer, pero la ventana de producción no mostraba ese reloj (y la barra del teléfono lo oculta durante la producción). Ahora la ventana muestra "Cierra en …" y la franja minimizada "· cierra en …". Pendiente de Mariano: si la producción debe tener un plazo propio.
+
+## T23 bis — la producción se cerró sola en una partida de 48 h (2026-12-17)
+
+- Mariano confirmó plazo de 48 h, así que no fue el vencimiento. Probé el motor con 48 h: la producción queda abierta.
+- Las únicas otras formas de cerrar la producción: todos marcan "Estoy listo", o el anfitrión toca "Forzar inicio".
+  "Forzar inicio" cerraba la producción de todos con un toque, sin confirmar, y sin dejar aviso: nadie podía saber qué pasó.
+- Arreglo: "Forzar inicio" pide un segundo toque ("¿Cerrar para todos?", se vuelve atrás a los 4 s) y el motor
+  avisa a todos "PRETURNO CERRADO · <anfitrión> forzó el inicio de la ronda".
+- No pude leer la partida real (sin acceso a la base ni registro de comandos): la causa es la más probable, no confirmada.

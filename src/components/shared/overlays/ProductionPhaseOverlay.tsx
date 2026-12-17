@@ -50,6 +50,13 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
     const active = state.players.filter(p => !p.isEliminated);
     const localReady = !!localId && ready.has(String(localId));
     const left = useProductionClock();
+    // Forzar inicio cierra la producción de todos: pide un segundo toque.
+    const [confirmForce, setConfirmForce] = React.useState(false);
+    React.useEffect(() => {
+        if (!confirmForce) return;
+        const t = setTimeout(() => setConfirmForce(false), 4000);
+        return () => clearTimeout(t);
+    }, [confirmForce]);
 
     return (
         <Modal
@@ -61,8 +68,10 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
                 {onOpenMenu && <Button variant="ghost" className="game-menu-inline" onClick={onOpenMenu}>Menú</Button>}
                 {onHide && <Button variant="ghost" onClick={onHide} title="Minimiza esta ventana para mirar el mapa completo y tocar países.">Ver mapa</Button>}
                 {multiplayer.isHost && (
-                    <Button variant="ghost" tone="warn" onClick={actions.forceActionPhase}
-                        title="Salvaguarda: inicia la ronda aunque falten comandantes por confirmar.">Forzar inicio</Button>
+                    <Button variant={confirmForce ? 'primary' : 'ghost'} tone="warn"
+                        onClick={() => { if (confirmForce) { setConfirmForce(false); actions.forceActionPhase(); } else setConfirmForce(true); }}>
+                        {confirmForce ? '¿Cerrar para todos?' : 'Forzar inicio'}
+                    </Button>
                 )}
                 <Button onClick={onOpenInventory}>Producir suministros</Button>
                 <Button variant="primary" onClick={() => actions.setProductionReady(!localReady)}>{localReady ? 'Cancelar listo' : 'Estoy listo'}</Button>

@@ -128,6 +128,15 @@ describe('preturno de producción', () => {
         expect(s.roundPhase).toBe('PRODUCTION');
         expect(toAction(newGame()).roundPhase).toBe('ACTION');
     });
+    it('si el anfitrión fuerza el inicio, todos ven quién cerró la producción', () => {
+        expect(rejects(newGame(), 'B', { type: 'FORCE_ACTION_PHASE' })).toBeTruthy();
+        const s = run(newGame(), 'A', { type: 'FORCE_ACTION_PHASE' });
+        expect(s.roundPhase).toBe('ACTION');
+        const last = s.notifications[s.notifications.length - 1];
+        expect(last.title).toBe('PRETURNO CERRADO');
+        expect(last.message).toContain(s.players.find(p => p.id === 'A')!.name);
+        expect(last.targetPlayerId).toBeUndefined();
+    });
 });
 
 describe('combate', () => {
