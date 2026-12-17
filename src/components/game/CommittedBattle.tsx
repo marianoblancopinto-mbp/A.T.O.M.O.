@@ -82,15 +82,15 @@ export const CommittedBattle: React.FC<{ battle: BattleState; pending?: { index:
                 </p>
 
                 <Section title="Rondas">
-                    <div className="ui-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(200px, 1fr))` }}>
+                    <div className="ui-grid battle-rounds">
                         {Array.from({ length: ROUNDS }, (_, i) => {
                             const incoming = b.incomingRegiments?.[i];
                             const myCommitted = isAttacker ? b.attackerCommit?.[i] : undefined;
                             const card = mustAct ? slots[i] : myCommitted ?? null;
                             return (
-                                <div key={i} className="ui-item" style={{ display: 'block', margin: 0, textAlign: 'center' }}>
+                                <div key={i} className="ui-item battle-round">
                                     <div className="ui-kicker">Ronda {i + 1}</div>
-                                    {incoming && <div className="ui-item__title" style={{ margin: '4px 0 8px' }}>Ataque: {REG_NAME[incoming]}</div>}
+                                    {incoming && <div className="ui-item__title" style={{ margin: "4px 0 8px" }}>Ataque: {REG_NAME[incoming]}</div>}
                                     {card
                                         ? <div style={{ display: 'flex', justifyContent: 'center' }}><BattleCard card={card} role={isAttacker ? 'attacker' : 'defender'} onClick={mustAct ? () => remove(i) : undefined} /></div>
                                         : <div className="ui-empty">{mustAct ? 'Elegí una carta' : '—'}</div>}
@@ -102,7 +102,7 @@ export const CommittedBattle: React.FC<{ battle: BattleState; pending?: { index:
 
                 {mustAct && (
                     <Section title="Tu mano">
-                        <div className="ui-row" style={{ justifyContent: 'center', gap: 10 }}>
+                        <div className="ui-row battle-hand">
                             {hand.map(c => <BattleCard key={c.id} card={c} role={isAttacker ? 'attacker' : 'defender'} highlight onClick={() => place(c)} />)}
                         </div>
                     </Section>

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Card } from '../../../types/gameTypes';
 import { CARD_DATA } from '../../../data/cardData';
+import { useIsPhone } from '../../../hooks/useIsPhone';
 
 interface BattleCardProps {
     card: Card;
@@ -34,20 +35,22 @@ export const BattleCard: React.FC<BattleCardProps> = ({
     const regimentName = getRegimentName(card.regiment, role);
     const color = card.regiment === 'A' ? '#ff3d00' : card.regiment === 'B' ? '#ffd700' : '#00ff44'; // Red, Yellow, Green
     const stars = '★'.repeat(card.tier);
+    // En el celular entran tres en fila.
+    const phone = useIsPhone();
 
     return (
         <div
             onClick={!disabled && onClick ? onClick : undefined}
             data-battle-card={!disabled && onClick ? role : undefined}
             style={{
-                width: '180px',
-                height: '240px',
+                width: phone ? '104px' : '180px',
+                height: phone ? '138px' : '240px',
                 backgroundColor: '#000',
                 border: `1px solid ${highlight ? '#fff' : '#222'}`, // Subtle dark grey border if not highlighted
                 borderRadius: '4px',
                 display: 'flex',
                 flexDirection: 'column',
-                margin: '10px',
+                margin: phone ? '3px' : '10px',
                 cursor: disabled ? 'default' : 'pointer',
                 opacity: disabled ? 0.6 : 1,
                 boxShadow: highlight ? `0 0 15px ${color}` : '0 2px 5px rgba(0,0,0,0.5)',
@@ -65,7 +68,7 @@ export const BattleCard: React.FC<BattleCardProps> = ({
                 boxShadow: `0 0 5px ${color}`
             }} />
 
-            <div style={{ padding: '15px', display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <div style={{ padding: phone ? '8px' : '15px', display: 'flex', flexDirection: 'column', height: '100%' }}>
                 {/* Top Info */}
                 <div style={{
                     fontSize: '0.9rem',
@@ -82,33 +85,20 @@ export const BattleCard: React.FC<BattleCardProps> = ({
 
                 {/* Unit Name */}
                 <div style={{
-                    fontSize: '0.9rem',
+                    fontSize: phone ? '0.72rem' : '0.9rem',
                     fontWeight: 'bold',
                     color: '#fff',
                     borderBottom: '1px solid #333',
-                    paddingBottom: '10px',
-                    marginBottom: '10px',
+                    paddingBottom: phone ? '6px' : '10px',
+                    marginBottom: phone ? '6px' : '10px',
                     lineHeight: '1.2'
                 }}>
                     {unitName}
                 </div>
 
                 {/* Regiment Name */}
-                <div style={{ fontSize: '0.7rem', color: '#888', marginBottom: 'auto' }}>
+                <div style={{ fontSize: phone ? '0.6rem' : '0.7rem', color: '#888', marginBottom: 'auto' }}>
                     {regimentName}
-                </div>
-
-                {/* Footer / Stats */}
-                <div style={{
-                    fontSize: '0.7rem',
-                    color: '#666',
-                    borderTop: '1px solid #333',
-                    paddingTop: '10px',
-                    marginTop: '10px',
-                    display: 'flex',
-                    justifyContent: 'space-between'
-                }}>
-                    <span>ID: {card.id.split('-')[1].padStart(3, '0')}</span>
                 </div>
             </div>
         </div>
