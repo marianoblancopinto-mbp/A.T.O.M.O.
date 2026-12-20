@@ -33,7 +33,7 @@ export const RegionInfoPanel: React.FC<RegionInfoPanelProps> = ({
     // Mis datos (el mineral secreto es privado: sólo llega el mío).
     const currentPlayer = players.find(p => String(p.id) === String(multiplayer.playerId));
 
-    const isMyTurn = !!multiplayer.playerId && String(players[currentPlayerIndex]?.id) === String(multiplayer.playerId);
+    const isMyTurn = state.roundPhase === 'ACTION' && !!multiplayer.playerId && String(players[currentPlayerIndex]?.id) === String(multiplayer.playerId);
 
 
     const regionId = selectedRegionId;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, validAttackSources, applyDeadlines,
+    createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, validAttackSources, applyDeadlines, availableCards,
     type GameState,
 } from '../index';
 
@@ -260,5 +260,113 @@ describe('correspondencia: ataques en paralelo', () => {
         s = launch(s, { sourceId: validAttackSources(s, me, target)[0], targetId: target });
         expect(projectFor(s, def).pendingDefenses).toHaveLength(1);
         expect(projectFor(s, outsider).pendingDefenses).toHaveLength(0);
+    });
+});
+
+describe('correspondencia: fin de ronda con ofensivas pendientes', () => {
+    // El primero pasa sin atacar; el último ataca al primero y compromete.
+    function lastAttacks(seed = 7, strongest = false) {
+        let s = toAction(newGame(seed));
+        const first = cur(s);
+        s = run(s, first, { type: 'END_TURN' }, T0 + 5 * MIN);
+        const last = cur(s);
+        const atk = allAttacks(s)[0];
+        if (!strongest) return { s: launch(s, atk, T0 + 10 * MIN), first, last, atk };
+        s = run(s, last, { type: 'ATTACK', ...atk }, T0 + 10 * MIN, seed);
+        const best = [...s.battleState!.attackerHand].sort((a, b) => b.tier - a.tier).slice(0, 3).map(c => c.id);
+        return { s: run(s, last, { type: 'BATTLE_COMMIT', cardIds: best }, T0 + 10 * MIN), first, last, atk };
+    }
+
+    it('si el último termina su turno con ataques sin defender, no se abre la producción', () => {
+        let { s, first, last } = lastAttacks();
+        s = run(s, last, { type: 'END_TURN' }, T0 + 20 * MIN);
+        expect(s.roundPhase).toBe('RESOLUTION');
+        expect(s.gameDate.getUTCFullYear()).toBe(2100);
+        expect(s.deadline).toBeNull();
+        expect(rejects(s, last, { type: 'END_TURN' })).toMatch(/ronda terminó/);
+        expect(rejects(s, last, { type: 'SET_PRODUCTION_READY', ready: true })).toMatch(/producción/);
+        expect(rejects(s, last, { type: 'ATTACK', ...allAttacks({ ...s, roundPhase: 'ACTION' })[0] })).toMatch(/ronda terminó/);
+        expect(projectFor(s, first).pendingDefenses).toHaveLength(1);
+    });
+
+    it('al resolverse la última defensa se abre la producción con los países ya conquistados', () => {
+        let { s, first, last, atk } = lastAttacks();
+        s = run(s, last, { type: 'END_TURN' }, T0 + 20 * MIN);
+        const b = s.pendingDefenses[0];
+        s = run(s, first, { type: 'BATTLE_COMMIT', battleId: b.id, cardIds: b.defenderHand.slice(0, 3).map(c => c.id) }, T0 + 30 * MIN);
+        expect(s.pendingDefenses).toHaveLength(0);
+        expect(s.roundPhase).toBe('PRODUCTION');
+        expect(s.gameDate.getUTCFullYear()).toBe(2101);
+        expect(s.deadline).toEqual({ kind: 'production', at: T0 + 90 * MIN });
+        const winner = s.battleReports.at(-1)!.winner === 'attacker' ? last : first;
+        expect(String(s.owners[atk.targetId])).toBe(winner);
+        // Las cartas del país disputado están a disposición de quien lo tiene ahora.
+        const deckCards = [...s.productionDeck!.technologies, ...s.productionDeck!.rawMaterials].filter(c => c.country === atk.targetId).map(c => c.id);
+        const mine = (who: string) => { const a = availableCards(s, who); return [...a.technologies, ...a.rawMaterials].map(c => c.id); };
+        for (const id of deckCards) {
+            expect(mine(winner)).toContain(id);
+            expect(mine(winner === first ? last : first)).not.toContain(id);
+        }
+    });
+
+    it('si la última defensa se hace sola por plazo, la producción arranca desde ese momento', () => {
+        let { s, last } = lastAttacks();
+        s = run(s, last, { type: 'END_TURN' }, T0 + 20 * MIN);
+        s = applyDeadlines(s, T0 + 75 * MIN, seededRandom(2));
+        expect(s.battleReports.at(-1)!.autoDefense).toBe(true);
+        expect(s.roundPhase).toBe('PRODUCTION');
+        expect(s.gameDate.getUTCFullYear()).toBe(2101);
+        // La defensa vencía a los 70 minutos: el preturno cuenta desde ahí.
+        expect(s.deadline).toEqual({ kind: 'production', at: T0 + 130 * MIN });
+    });
+
+    it('la victoria nuclear se decide después de las batallas de la ronda', () => {
+        const seen = new Set<boolean>();
+        for (let seed = 1; seed <= 60 && seen.size < 2; seed++) {
+            let { s, first, last, atk } = lastAttacks(seed, true);
+            // El defensor tiene su despliegue nuclear activo desde el país atacado.
+            s = { ...s, players: s.players.map(p => String(p.id) === first ? { ...p, silos: [atk.targetId], nuclearDeploymentActive: true } : p) };
+            s = run(s, last, { type: 'END_TURN' }, T0 + 20 * MIN);
+            expect(s.winner).toBeNull();
+            s = applyDeadlines(s, T0 + 75 * MIN, seededRandom(2));
+            const lost = s.battleReports.at(-1)!.winner === 'attacker';
+            seen.add(lost);
+            // Si perdió el silo en la batalla, el despliegue se aborta y no gana.
+            expect(s.winner?.id ?? null).toBe(lost ? null : first);
+        }
+        expect(seen.size).toBe(2);
+    });
+
+    it('si al último se le vence el turno con ataques pendientes, también se espera la defensa', () => {
+        let { s } = lastAttacks();
+        s = applyDeadlines(s, T0 + 66 * MIN, seededRandom(2));
+        expect(s.roundPhase).toBe('RESOLUTION');
+        expect(s.pendingDefenses).toHaveLength(1);
+    });
+
+    it('sin ataques pendientes, el último que termina abre la producción como siempre', () => {
+        let s = toAction(newGame());
+        s = run(s, cur(s), { type: 'END_TURN' });
+        s = run(s, cur(s), { type: 'END_TURN' });
+        expect(s.roundPhase).toBe('PRODUCTION');
+        expect(s.gameDate.getUTCFullYear()).toBe(2101);
+    });
+
+    it('si el anfitrión expulsa al último de la ronda en su turno, la ronda se cierra', () => {
+        const three = [...seats, { playerId: 'C', name: 'Ceci' }];
+        for (let seed = 1; seed < 40; seed++) {
+            let s = createGame(three, 'A', settings, seededRandom(seed), T0);
+            for (const p of ['A', 'B', 'C']) s = run(s, p, { type: 'SET_PRODUCTION_READY', ready: true });
+            const last = String(s.players[s.turnOrder.at(-1)!].id);
+            if (last === 'A') continue;
+            s = run(s, cur(s), { type: 'END_TURN' });
+            s = run(s, cur(s), { type: 'END_TURN' });
+            expect(cur(s)).toBe(last);
+            s = run(s, 'A', { type: 'KICK_PLAYER', playerId: last });
+            expect(s.roundPhase).toBe('PRODUCTION');
+            expect(s.gameDate.getUTCFullYear()).toBe(2101);
+            return;
+        }
+        throw new Error('ninguna semilla sirvió');
     });
 });

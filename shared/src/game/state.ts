@@ -137,7 +137,8 @@ export interface GameState {
      * 'PRODUCTION' = preturno simultáneo al inicio de la ronda (se producen
      * suministros). 'ACTION' = ronda de turnos (no se puede producir).
      */
-    roundPhase: 'PRODUCTION' | 'ACTION';
+    /** RESOLUTION: ya jugaron todos, pero quedan ofensivas por defender antes de la producción. */
+    roundPhase: 'PRODUCTION' | 'ACTION' | 'RESOLUTION';
     productionReadyIds: string[];
 
     /** Partida finalizada por el anfitrión (sin ganador). */

@@ -110,6 +110,7 @@ export function buildDeck(random: Random): Card[] {
 // ============================================================================
 
 export function attack(state: GameState, actorId: unknown, sourceId: unknown, targetId: unknown, random: Random): EngineResult {
+    if (state.roundPhase === 'RESOLUTION') return fail('La ronda terminó: faltan defensas.');
     if (state.roundPhase !== 'ACTION') return fail('No se puede atacar durante la fase de producción (preturno).');
     if (state.battleState) return fail('Ya hay una batalla en curso.');
     const attacker = currentPlayer(state);

@@ -58,3 +58,8 @@
   y la fecha del menú decía 12/2099.
 - Arreglo: motor y cliente usan sólo la fecha en UTC (Date.UTC, getUTCFullYear, getUTCMonth, setUTCMonth).
   Las partidas guardadas no cambian (ya estaban en UTC). Probado con el navegador en hora de Buenos Aires.
+
+## T25 — Fin de ronda esperando defensas (2026-12-20)
+- Con `roundPhase === 'RESOLUTION'`: la barra del celular dice "Esperando defensas" o "Falta tu
+  defensa"; el menú dice "Fin de ronda" y quiénes defienden. Nadie ve "Terminar turno" ni "Atacar".
+- En producción el menú ya no muestra "Tu turno" ni "Terminar turno" (el botón fallaba).
