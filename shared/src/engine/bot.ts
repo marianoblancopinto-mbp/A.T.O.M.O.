@@ -435,7 +435,7 @@ export function botCandidates(view: GameState, botId: string | number, random: R
         return out;
     }
 
-    if (sameId(currentPlayer(view)?.id, me.id) && !b) {
+    if (view.roundPhase === 'ACTION' && sameId(currentPlayer(view)?.id, me.id) && !b) {
         const proposal = treatyProposal(view, me);
         if (proposal) out.push(proposal);
         out.push(...attackCommands(view, me, p, random), { type: 'END_TURN' });

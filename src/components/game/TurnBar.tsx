@@ -11,14 +11,19 @@ export const TurnBar: React.FC<{ onOpenMenu: () => void; onEndTurn: () => void; 
     const { state, multiplayer } = useGameContext();
     const remaining = useCountdown(state.deadline?.at);
     const current = state.players[state.currentPlayerIndex];
-    const isMyTurn = !!current && !!multiplayer.playerId && String(current.id) === String(multiplayer.playerId);
+    const closing = state.roundPhase === 'RESOLUTION';
+    const isMyTurn = !closing && !!current && !!multiplayer.playerId && String(current.id) === String(multiplayer.playerId);
     const me = state.players.find(p => String(p.id) === String(multiplayer.playerId));
+    const iMustDefend = closing && (state.pendingDefenses ?? []).some(b => String(b.defender.id) === String(multiplayer.playerId));
 
     return (
         <div className="turn-bar" role="region" aria-label="Turno">
             <Button size="sm" onClick={onOpenMenu}>Menú</Button>
             {me && <MyColor color={me.color} />}
-            {showTurn && current && (
+            {showTurn && closing && (
+                <span className="turn-bar__who"><strong>{iMustDefend ? 'Falta tu defensa' : 'Esperando defensas'}</strong></span>
+            )}
+            {showTurn && !closing && current && (
                 <span className="turn-bar__who">
                     <span>{isMyTurn ? <strong>Tu turno</strong> : <>Turno de <strong style={{ color: current.color }}>{current.name}</strong></>}</span>
                     {multiplayer.pace === 'async' && remaining && <span className="ui-muted">{remaining}</span>}

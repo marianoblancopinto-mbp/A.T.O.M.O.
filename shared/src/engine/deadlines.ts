@@ -18,7 +18,8 @@
  */
 
 import type { GameState } from '../game/state';
-import { advanceTurn } from './turn';
+import { advanceTurn, finishRoundIfResolved } from './turn';
+import { reconcile } from './reconcile';
 import { expireTurnBonuses } from './actions';
 import { autoDefense, resolveCommitted, clearBattleNotices, onPendingBattle } from './committed';
 import { notify, currentPlayer, regionTitle } from './helpers';
@@ -45,6 +46,9 @@ export function syncDeadline(prev: GameState | null, next: GameState, now: numbe
         return { ...next, battleState: { ...b, turnRemainingMs: remaining }, deadline: { kind: 'defense', at: now + T } };
     }
     if (b?.phase === 'DEFENDER_COMMIT') return next;
+
+    // Ronda terminada esperando defensas: cada ofensiva pendiente tiene su propio plazo.
+    if (next.roundPhase === 'RESOLUTION') return next.deadline ? { ...next, deadline: null } : next;
 
     // Se resolvió una defensa: el turno sigue con el tiempo que le quedaba.
     if (prevB?.phase === 'DEFENDER_COMMIT' && !b) {
@@ -76,7 +80,11 @@ export function applyDeadlines(state: GameState, now: number, random: Random): G
             const at = due.defenseDeadlineAt!;
             const noticed = notify(s, { type: 'NEUTRALIZED', title: 'DEFENSA AUTOMÁTICA', message: `${due.defender.name} no respondió a tiempo: el mando local organizó la defensa de ${regionTitle(due.targetRegionId)}.`, color: '#ffcc00' });
             const r = onPendingBattle(noticed, due.id, b => ({ ok: true, state: resolveCommitted(b, autoDefense(b.battleState!), true, at, random) }));
-            s = r.ok ? r.state : { ...s, pendingDefenses: (s.pendingDefenses ?? []).filter(b => b.id !== due.id) };
+            const before = s;
+            s = r.ok ? reconcile(before, r.state) : { ...s, pendingDefenses: (s.pendingDefenses ?? []).filter(b => b.id !== due.id) };
+            // Era la última defensa de una ronda terminada: año nuevo y producción, con el plazo desde ahí.
+            s = finishRoundIfResolved(s, random);
+            if (s.roundPhase !== before.roundPhase) s = syncDeadline(before, s, at);
             continue;
         }
         const at = s.deadline!.at;
@@ -87,7 +95,7 @@ export function applyDeadlines(state: GameState, now: number, random: Random): G
         } else if (s.deadline!.kind === 'defense' && s.battleState?.phase === 'DEFENDER_COMMIT') {
             const b = s.battleState;
             s = notify(s, { type: 'NEUTRALIZED', title: 'DEFENSA AUTOMÁTICA', message: `${b.defender.name} no respondió a tiempo: el mando local organizó la defensa de ${regionTitle(b.targetRegionId)}.`, color: '#ffcc00' });
-            s = resolveCommitted(s, autoDefense(b), true, at, random);
+            s = reconcile(prev, resolveCommitted(s, autoDefense(b), true, at, random));
         } else {
             const p = currentPlayer(s);
             const cancelled = s.battleState ? { ...clearBattleNotices(s), battleState: null } : s;

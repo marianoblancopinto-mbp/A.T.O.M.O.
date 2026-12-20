@@ -66,6 +66,7 @@ function unlockCards(state: GameState): GameState {
 
 export function endTurn(state: GameState, actorId: unknown, ctx: EngineContext): EngineResult {
     if (state.winner || state.gameOver) return fail('La partida terminó.');
+    if (state.roundPhase === 'RESOLUTION') return fail('La ronda terminó: faltan defensas.');
     if (state.roundPhase !== 'ACTION') return fail('Todavía es el preturno de producción.');
     if (state.battleState) return fail('Hay una batalla en curso.');
     const me = currentPlayer(state);
@@ -73,7 +74,12 @@ export function endTurn(state: GameState, actorId: unknown, ctx: EngineContext):
     return ok(advanceTurn(state, ctx.random));
 }
 
-/** Pasa al siguiente jugador; al cerrar la ronda resuelve victoria y abre el año nuevo. */
+/**
+ * Pasa al siguiente jugador. Al terminar el último turno de la ronda, si quedan
+ * ofensivas esperando defensa, la ronda queda en RESOLUTION hasta que se
+ * resuelvan todas (la producción depende de qué países se conquistaron); si
+ * no, cierra la ronda en el acto.
+ */
 export function advanceTurn(state: GameState, random: Random): GameState {
     const { turnOrder, players } = state;
     let next: GameState = { ...state, usedAttackSources: [] };
@@ -86,61 +92,82 @@ export function advanceTurn(state: GameState, random: Random): GameState {
     // Siguiente jugador no eliminado dentro de la ronda.
     let idx = state.turnOrderIndex + 1;
     while (idx < turnOrder.length && players[turnOrder[idx]]?.isEliminated) idx++;
-    const endOfRound = idx >= turnOrder.length;
-    let nextPlayerIdx = turnOrder[idx] ?? 0;
+    if (idx >= turnOrder.length) {
+        next = { ...next, roundPhase: 'RESOLUTION' };
+        return roundResolved(next) ? closeRound(next, random) : next;
+    }
+    return startTurn({ ...next, turnOrderIndex: idx, currentPlayerIndex: turnOrder[idx] }, random);
+}
 
-    if (endOfRound) {
-        const deploying = next.players.filter(p => p.nuclearDeploymentActive && !p.isEliminated);
-        if (deploying.length === 1) {
-            const w = deploying[0];
-            next = { ...next, winner: playerRef(w) };
-            return notify(next, {
-                type: 'GAME_OVER',
-                title: '¡DOMINIO TOTAL!',
-                message: `${w.name} ha completado el despliegue nuclear. La guerra ha terminado.`,
-                color: w.color,
-                playerName: w.name,
-            });
-        }
-        if (deploying.length > 1) {
-            next = notify(next, {
-                type: 'NEUTRALIZED',
-                title: 'DETENCIÓN MUTUA',
-                message: `${deploying.map(p => p.name).join(' y ')} desplegaron su arsenal al mismo tiempo: ningún lanzamiento es posible.`,
-                color: '#ffaa00',
-            });
-            // Sólo los silos USADOS en el despliegue entran en enfriamiento por 1 ronda.
-            next.players = next.players.map(p => {
-                if (!p.nuclearDeploymentActive) return p;
-                const siloStatus = { ...p.siloStatus };
-                (p.usedNuclearSilos ?? []).forEach(sid => { if (siloStatus[sid]) siloStatus[sid] = { status: 'cooldown', turnsRemaining: 1 }; });
-                return { ...p, nuclearDeploymentActive: false, siloStatus };
-            });
-        }
+/** ¿La ronda terminada ya no espera ninguna batalla? */
+function roundResolved(state: GameState): boolean {
+    return state.roundPhase === 'RESOLUTION' && !state.battleState && (state.pendingDefenses ?? []).length === 0;
+}
 
-        // Año nuevo: orden aleatorio, preturno de producción y desbloqueo de cartas.
-        const activeIdx = next.players.map((p, i) => ({ p, i })).filter(x => !x.p.isEliminated).map(x => x.i);
-        const order = shuffled(activeIdx, random);
-        next = {
-            ...next,
-            gameDate: new Date(Date.UTC(state.gameDate.getUTCFullYear() + 1, 0, 1)),
-            turnOrder: order,
-            turnOrderIndex: 0,
-            roundPhase: 'PRODUCTION',
-            productionReadyIds: [],
-        };
-        nextPlayerIdx = order[0] ?? 0;
-        idx = 0;
-        next = unlockCards(next);
-        next = processTreatiesForNewYear(next, random);
+/**
+ * Si la ronda terminó y ya no queda ninguna ofensiva por defender, la cierra
+ * (victoria nuclear, año nuevo y producción). Se llama después de cada comando
+ * y de cada plazo vencido.
+ */
+export function finishRoundIfResolved(state: GameState, random: Random): GameState {
+    if (state.winner || state.gameOver || !roundResolved(state)) return state;
+    return closeRound(state, random);
+}
+
+/** Cierre de ronda: resuelve la victoria nuclear y abre el año nuevo. */
+function closeRound(state: GameState, random: Random): GameState {
+    let next: GameState = { ...state, usedAttackSources: [] };
+    const deploying = next.players.filter(p => p.nuclearDeploymentActive && !p.isEliminated);
+    if (deploying.length === 1) {
+        const w = deploying[0];
+        next = { ...next, winner: playerRef(w) };
+        return notify(next, {
+            type: 'GAME_OVER',
+            title: '¡DOMINIO TOTAL!',
+            message: `${w.name} ha completado el despliegue nuclear. La guerra ha terminado.`,
+            color: w.color,
+            playerName: w.name,
+        });
+    }
+    if (deploying.length > 1) {
+        next = notify(next, {
+            type: 'NEUTRALIZED',
+            title: 'DETENCIÓN MUTUA',
+            message: `${deploying.map(p => p.name).join(' y ')} desplegaron su arsenal al mismo tiempo: ningún lanzamiento es posible.`,
+            color: '#ffaa00',
+        });
+        // Sólo los silos USADOS en el despliegue entran en enfriamiento por 1 ronda.
+        next.players = next.players.map(p => {
+            if (!p.nuclearDeploymentActive) return p;
+            const siloStatus = { ...p.siloStatus };
+            (p.usedNuclearSilos ?? []).forEach(sid => { if (siloStatus[sid]) siloStatus[sid] = { status: 'cooldown', turnsRemaining: 1 }; });
+            return { ...p, nuclearDeploymentActive: false, siloStatus };
+        });
     }
 
-    // Timers del jugador entrante: silos y energía geotérmica.
+    // Año nuevo: orden aleatorio, preturno de producción y desbloqueo de cartas.
+    const activeIdx = next.players.map((p, i) => ({ p, i })).filter(x => !x.p.isEliminated).map(x => x.i);
+    const order = shuffled(activeIdx, random);
     next = {
         ...next,
-        turnOrderIndex: idx,
-        currentPlayerIndex: nextPlayerIdx,
-        players: next.players.map((p, i) => {
+        gameDate: new Date(Date.UTC(state.gameDate.getUTCFullYear() + 1, 0, 1)),
+        turnOrder: order,
+        turnOrderIndex: 0,
+        currentPlayerIndex: order[0] ?? 0,
+        roundPhase: 'PRODUCTION',
+        productionReadyIds: [],
+    };
+    next = unlockCards(next);
+    next = processTreatiesForNewYear(next, random);
+    return startTurn(next, random);
+}
+
+/** Timers del jugador entrante: silos y energía geotérmica. */
+function startTurn(state: GameState, random: Random): GameState {
+    const nextPlayerIdx = state.currentPlayerIndex;
+    return {
+        ...state,
+        players: state.players.map((p, i) => {
             if (i !== nextPlayerIdx) return p;
             const siloStatus: typeof p.siloStatus = {};
             for (const [sid, st] of Object.entries(p.siloStatus)) {
@@ -161,7 +188,6 @@ export function advanceTurn(state: GameState, random: Random): GameState {
             };
         }),
     };
-    return next;
 }
 
 // ============================================================================
@@ -250,10 +276,16 @@ export function kickPlayer(state: GameState, actorId: unknown, targetId: unknown
     let next: GameState = { ...state, players, owners, battleState, turnOrder, pendingDefenses };
     next = { ...next, notifications: next.notifications.filter(n => !(n.whileBattle && n.battleId && dropped.some(b => b.id === n.battleId))) };
 
-    if (sameId(currentPlayer(state)?.id, kicked.id)) {
-        const pos = turnOrder.length ? state.turnOrderIndex % turnOrder.length : 0;
-        next = { ...next, turnOrderIndex: pos, currentPlayerIndex: turnOrder[pos] ?? 0, usedAttackSources: [] };
-    } else {
+    if (sameId(currentPlayer(state)?.id, kicked.id) && state.roundPhase === 'ACTION') {
+        // Le toca al que seguía; si el expulsado era el último de la ronda, la ronda termina.
+        let pos = state.turnOrderIndex;
+        while (pos < turnOrder.length && players[turnOrder[pos]]?.isEliminated) pos++;
+        next = pos < turnOrder.length
+            ? { ...next, turnOrderIndex: pos, currentPlayerIndex: turnOrder[pos], usedAttackSources: [] }
+            : { ...next, roundPhase: 'RESOLUTION', usedAttackSources: [] };
+    } else if (sameId(currentPlayer(state)?.id, kicked.id) && state.roundPhase === 'PRODUCTION') {
+        next = { ...next, turnOrderIndex: 0, currentPlayerIndex: turnOrder[0] ?? 0 };
+    } else if (state.roundPhase !== 'RESOLUTION') {
         const kickedPos = state.turnOrder.indexOf(kickedIdx);
         if (kickedPos !== -1 && kickedPos < state.turnOrderIndex) next = { ...next, turnOrderIndex: Math.max(0, state.turnOrderIndex - 1) };
     }
