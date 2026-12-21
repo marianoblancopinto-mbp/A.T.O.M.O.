@@ -7,7 +7,7 @@
  * turnos, la ida y vuelta al servidor es imperceptible y evita desincronías.
  */
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { PlayerData } from '../types/playerTypes';
 import { initialState, sanitizePlayers, toGameDate } from '@atomo/shared';
 import type { GamePhase, GameState, Command } from '@atomo/shared';
@@ -56,9 +56,19 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children, initialPha
 
     // Recordar (por pestaña) la última notificación cerrada, para que no reaparezcan al recargar.
     const seenKey = multiplayer.gameId ? `atomo_seen_${multiplayer.gameId}` : null;
-    const lastSeen = (() => {
+    const me = multiplayer.playerId != null ? String(multiplayer.playerId) : null;
+    const serverSeen = me ? state.seen?.[me] : undefined;
+    const lastSeen = Math.max(serverSeen?.notice ?? 0, (() => {
         try { return seenKey ? Number(sessionStorage.getItem(seenKey) || 0) : 0; } catch { return 0; }
-    })();
+    })());
+
+    // El último aviso cerrado se guarda también en el servidor (agrupado), para los otros dispositivos.
+    const pendingNotice = useRef(0);
+    const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const flushNotice = useCallback(() => {
+        noticeTimer.current = null;
+        if (pendingNotice.current > (serverSeen?.notice ?? 0)) multiplayer.sendCommand({ type: 'MARK_SEEN', noticeId: pendingNotice.current }, true);
+    }, [multiplayer, serverSeen?.notice]);
 
     const handleRemoteState = useCallback((remote: any) => {
         if (remote) setState(hydrate(remote));
@@ -71,7 +81,12 @@ export const GameProvider: React.FC<GameProviderProps> = ({ children, initialPha
     const dismissNotification = useCallback((id: number) => {
         setDismissed(prev => new Set(prev).add(id));
         try { if (seenKey && id > Number(sessionStorage.getItem(seenKey) || 0)) sessionStorage.setItem(seenKey, String(id)); } catch { /* sin storage */ }
-    }, [seenKey]);
+        if (me && id > pendingNotice.current) {
+            pendingNotice.current = id;
+            if (noticeTimer.current) clearTimeout(noticeTimer.current);
+            noticeTimer.current = setTimeout(flushNotice, 2000);
+        }
+    }, [seenKey, me, flushNotice]);
 
     const isDismissed = useMemo(() => ({
         has: (id: number) => id <= lastSeen || dismissed.has(id),

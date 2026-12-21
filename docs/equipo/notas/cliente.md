@@ -74,3 +74,14 @@
 - Avisos de misiones (regla de Mariano, 21/12): las secundarias son públicas con "Transmisión de X";
   las nucleares (diseño, mineral, silo) y de espionaje sólo para su dueño. Ya era así; quedó un test
   que lo cuida. La alerta global de despliegue nuclear sigue pública (todos tienen que reaccionar).
+
+## Revisión 21/12 — informes, avisos y fin de partida (2026-12-21)
+- Lo ya visto se guarda en el servidor: comando `MARK_SEEN` (informes archivados y último aviso
+  cerrado, por jugador en `state.seen`). Un informe archivado en el celular no vuelve en la compu.
+  Se manda "quieto" (sin borrar ni mostrar errores); el último aviso va agrupado cada 2 s.
+- `useBattleReport` (BattleReportView.tsx) se usa una vez en TegMap: mientras hay un informe abierto
+  no se muestran avisos y el fin de partida espera. Los avisos de una batalla propia no se muestran
+  (ya está el informe o la ventana de batalla en vivo), tampoco el de fin de partida.
+- Fin de partida: una sola pantalla "Victoria" / "Ganó X" con el motivo (último en pie o despliegue
+  nuclear). El ganador elige "Terminar en paz" o "Arrasar el mapa"; después, "Volver al menú". Sin
+  "Terminar turno", "Atacar" ni panel de país con la partida terminada.

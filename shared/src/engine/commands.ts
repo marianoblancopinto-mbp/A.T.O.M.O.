@@ -55,12 +55,14 @@ export type Command =
     | { type: 'FORCE_ACTION_PHASE' }
     | { type: 'REOPEN_PRODUCTION' }
     | { type: 'KICK_PLAYER'; playerId: string | number }
-    | { type: 'END_GAME' };
+    | { type: 'END_GAME' }
+    // Interfaz: lo que el jugador ya vio (informes cerrados, último aviso).
+    | { type: 'MARK_SEEN'; reportIds?: string[]; noticeId?: number };
 
 export type CommandType = Command['type'];
 
 /** Comandos que siguen permitidos con la partida terminada. */
-const ALLOWED_AFTER_END: ReadonlySet<CommandType> = new Set(['SET_ENDGAME_CHOICE', 'END_GAME', 'BATTLE_CLOSE']);
+const ALLOWED_AFTER_END: ReadonlySet<CommandType> = new Set(['SET_ENDGAME_CHOICE', 'END_GAME', 'BATTLE_CLOSE', 'MARK_SEEN']);
 
 /**
  * ¿El comando de batalla va a una ofensiva que espera defensa? Si trae
@@ -74,6 +76,18 @@ function pendingFor(state: GameState, actorId: unknown, battleId: unknown): stri
     const b = state.battleState;
     if (b && (sameId(b.attacker.id, actorId) || sameId(b.defender.id, actorId))) return null;
     return list.find(p => sameId(p.defender.id, actorId))?.id ?? null;
+}
+
+/** Guarda en el servidor lo que el jugador ya cerró, así no se le repite en otro dispositivo. */
+function markSeen(state: GameState, actorId: unknown, reportIds: unknown, noticeId: unknown): EngineResult {
+    if (!state.players.some(p => sameId(p.id, actorId))) return fail('Jugador inválido.');
+    const key = String(actorId);
+    const prev = state.seen?.[key] ?? { reports: [], notice: 0 };
+    const ids = Array.isArray(reportIds) ? reportIds.filter((x): x is string => typeof x === 'string' && state.battleReports.some(r => r.id === x)) : [];
+    const notice = typeof noticeId === 'number' && Number.isFinite(noticeId) ? Math.max(prev.notice, Math.floor(noticeId)) : prev.notice;
+    const reports = [...new Set([...prev.reports, ...ids])].slice(-50);
+    if (notice === prev.notice && reports.length === prev.reports.length) return { ok: true, state };
+    return { ok: true, state: { ...state, seen: { ...(state.seen ?? {}), [key]: { reports, notice } } } };
 }
 
 function run(state: GameState, actorId: unknown, c: any, ctx: EngineContext): EngineResult {
@@ -114,6 +128,7 @@ function run(state: GameState, actorId: unknown, c: any, ctx: EngineContext): En
         case 'REOPEN_PRODUCTION': return reopenProduction(state, actorId);
         case 'KICK_PLAYER': return kickPlayer(state, actorId, c.playerId, ctx.random);
         case 'END_GAME': return endGame(state, actorId);
+        case 'MARK_SEEN': return markSeen(state, actorId, c.reportIds, c.noticeId);
         default: return fail('Comando desconocido.');
     }
 }
@@ -130,7 +145,7 @@ export function executeCommand(state: GameState, actorId: string | number, comma
     state = applyDeadlines(state, ctx.now, ctx.random);
     if ((state.winner || state.gameOver) && !ALLOWED_AFTER_END.has(c.type)) return fail('La partida terminó.');
     // Mientras hay una batalla, sólo se juegan comandos de batalla (y los del anfitrión).
-    if (state.battleState && !c.type.startsWith('BATTLE_') && !['KICK_PLAYER', 'END_GAME'].includes(c.type)) {
+    if (state.battleState && !c.type.startsWith('BATTLE_') && !['KICK_PLAYER', 'END_GAME', 'MARK_SEEN'].includes(c.type)) {
         const inBattle = sameId(state.battleState.attacker.id, actorId) || sameId(state.battleState.defender.id, actorId);
         if (inBattle || c.type === 'ATTACK' || c.type === 'END_TURN') return fail('Hay una batalla en curso.');
     }
