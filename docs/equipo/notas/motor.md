@@ -34,3 +34,12 @@
   daba otro turno al primero, sin cambiar de año).
 - Pendiente de decidir con Mariano: un jugador que se queda sin países no queda eliminado (nada
   marca `isEliminated` salvo la expulsión), así que sigue recibiendo turnos.
+
+## T26 — Eliminación al perder el último país (2026-12-21, Mariano: "Sí, eliminarlo")
+- `eliminateDefeated` (turn.ts): quien no tiene países queda `isEliminated`, aviso público
+  "COMANDANTE ELIMINADO", se anulan sus ofensivas pendientes, sus tratados pendientes pasan a
+  CANCELLED y los activos a EXPIRED, y nadie lo espera (producción ni turno; si era su turno, pasa).
+- Si queda un solo comandante (por eliminación o expulsión) gana: `winner` + `victoryType:
+  'last_standing'`. La victoria nuclear ahora marca `victoryType: 'nuclear'`.
+- `settleRound` = eliminaciones + cierre de ronda hasta que no cambie nada. Corre tras cada comando,
+  tras cada plazo vencido y tras la jugada de la IA neutral en vivo (session.ts).

@@ -12,7 +12,7 @@
 import type { GameState } from '../game/state';
 import { fail, currentPlayer, sameId, type EngineContext, type EngineResult } from './helpers';
 import { attack, playCard, nextRound, closeBattle, useBattleSupplies } from './combat';
-import { produceSupply, setProductionReady, endTurn, finishRoundIfResolved, forceActionPhase, reopenProduction, endGame, setEndgameChoice, kickPlayer } from './turn';
+import { produceSupply, setProductionReady, endTurn, settleRound, forceActionPhase, reopenProduction, endGame, setEndgameChoice, kickPlayer } from './turn';
 import { proposeTreaty, respondTreaty, cancelTreaty } from './treaties';
 import {
     activateMission, expireTurnBonuses, generateNuclearDesign, extractMineral, constructSilo,
@@ -136,8 +136,8 @@ export function executeCommand(state: GameState, actorId: string | number, comma
     }
     const result = run(state, actorId, c, ctx);
     if (!result.ok) return result;
-    // Si con este comando se resolvió la última defensa de una ronda terminada, se abre el año nuevo.
-    const resolved = finishRoundIfResolved(reconcile(state, result.state), ctx.random);
+    // Quien se quedó sin países queda eliminado; si se resolvió la última defensa de una ronda terminada, se abre el año nuevo.
+    const resolved = settleRound(reconcile(state, result.state), ctx.random);
     return { ok: true, state: syncDeadline(state, resolved, ctx.now) };
 }
 

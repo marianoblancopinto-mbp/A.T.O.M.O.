@@ -120,7 +120,7 @@ function closeRound(state: GameState, random: Random): GameState {
     const deploying = next.players.filter(p => p.nuclearDeploymentActive && !p.isEliminated);
     if (deploying.length === 1) {
         const w = deploying[0];
-        next = { ...next, winner: playerRef(w) };
+        next = { ...next, winner: playerRef(w), victoryType: 'nuclear' };
         return notify(next, {
             type: 'GAME_OVER',
             title: '¡DOMINIO TOTAL!',
@@ -160,6 +160,84 @@ function closeRound(state: GameState, random: Random): GameState {
     next = unlockCards(next);
     next = processTreatiesForNewYear(next, random);
     return startTurn(next, random);
+}
+
+/**
+ * Elimina a quien se quedó sin países: deja de jugar, sus ofensivas pendientes
+ * se anulan, sus tratados terminan y nadie lo espera (ni el turno ni la
+ * producción). Si queda un solo comandante, gana.
+ */
+export function eliminateDefeated(state: GameState, random: Random): GameState {
+    if (!state.gameStarted || state.winner || state.gameOver) return state;
+    const owned = new Set(Object.values(state.owners).filter(v => v != null).map(String));
+    const out = state.players.filter(p => !p.isEliminated && !owned.has(String(p.id)));
+    let next = state;
+    if (out.length) {
+        const gone = (id: unknown) => out.some(p => sameId(p.id, id));
+        const dropped = (next.pendingDefenses ?? []).filter(b => gone(b.attacker.id) || gone(b.defender.id));
+        next = {
+            ...next,
+            players: next.players.map(p => (gone(p.id) ? { ...p, isEliminated: true, nuclearDeploymentActive: false } : p)),
+            pendingDefenses: (next.pendingDefenses ?? []).filter(b => !dropped.includes(b)),
+            notifications: next.notifications.filter(n => !(n.whileBattle && n.battleId && dropped.some(b => b.id === n.battleId))),
+            productionReadyIds: next.productionReadyIds.filter(id => !gone(id)),
+            treaties: next.treaties.map(t => {
+                if (!gone(t.creatorId) && !gone(t.targetPlayerId)) return t;
+                if (t.status === 'PENDING_APPROVAL' || t.status === 'PENDING_START') return { ...t, status: 'CANCELLED' as const };
+                if (t.status === 'ACTIVE') return { ...t, status: 'EXPIRED' as const };
+                return t;
+            }),
+        };
+        for (const p of out) {
+            next = notify(next, {
+                type: 'NEUTRALIZED',
+                title: 'COMANDANTE ELIMINADO',
+                message: `${p.name} perdió su último país y quedó fuera de la partida.`,
+                color: p.color,
+                playerName: p.name,
+            });
+        }
+    }
+
+    const active = next.players.filter(p => !p.isEliminated);
+    if (next.players.length > 1 && active.length === 1) {
+        const w = active[0];
+        return notify({ ...next, winner: playerRef(w), victoryType: 'last_standing', pendingDefenses: [] }, {
+            type: 'GAME_OVER',
+            title: 'VICTORIA TOTAL',
+            message: `${w.name} es el último comandante en pie.`,
+            color: w.color,
+            playerName: w.name,
+        });
+    }
+    if (!out.length) return next;
+
+    // Nadie espera al eliminado.
+    if (next.roundPhase === 'PRODUCTION') {
+        const ids = active.map(p => String(p.id));
+        if (ids.length && ids.every(id => next.productionReadyIds.map(String).includes(id))) next = { ...next, roundPhase: 'ACTION', productionReadyIds: [] };
+    }
+    const cur = currentPlayer(next);
+    if (cur?.isEliminated && !next.battleState) {
+        if (next.roundPhase === 'ACTION') return advanceTurn(next, random);
+        if (next.roundPhase === 'PRODUCTION') {
+            let idx = next.turnOrderIndex;
+            while (idx < next.turnOrder.length && next.players[next.turnOrder[idx]]?.isEliminated) idx++;
+            if (idx < next.turnOrder.length) next = startTurn({ ...next, turnOrderIndex: idx, currentPlayerIndex: next.turnOrder[idx] }, random);
+        }
+    }
+    return next;
+}
+
+/** Eliminaciones y cierre de ronda, hasta que el estado no cambie (una cosa puede llevar a la otra). */
+export function settleRound(state: GameState, random: Random): GameState {
+    let s = state;
+    for (let i = 0; i < 4; i++) {
+        const next = finishRoundIfResolved(eliminateDefeated(s, random), random);
+        if (next === s) break;
+        s = next;
+    }
+    return s;
 }
 
 /** Timers del jugador entrante: silos y energía geotérmica. */

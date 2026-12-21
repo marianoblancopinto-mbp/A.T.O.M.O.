@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-    createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, validAttackSources, applyDeadlines, availableCards,
+    createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, validAttackSources, applyDeadlines, availableCards, settleRound,
     type GameState,
 } from '../index';
 
@@ -368,5 +368,85 @@ describe('correspondencia: fin de ronda con ofensivas pendientes', () => {
             return;
         }
         throw new Error('ninguna semilla sirvió');
+    });
+});
+
+describe('eliminación al perder el último país', () => {
+    const three = [...seats, { playerId: 'C', name: 'Ceci' }];
+    const game3 = (seed = 7, s2 = settings) => createGame(three, 'A', s2, seededRandom(seed), T0);
+    // Le saca a `who` todos sus países (pasan a `to`).
+    const strip = (s: GameState, who: string, to: string): GameState =>
+        ({ ...s, owners: Object.fromEntries(Object.entries(s.owners).map(([r, o]) => [r, String(o) === who ? to : o])) });
+    const elim = (s: GameState, who: string) => s.players.find(p => String(p.id) === who)!.isEliminated;
+
+    it('queda fuera, todos lo ven y la producción no lo espera', () => {
+        let s = strip(game3(), 'C', 'A');
+        s = run(s, 'A', { type: 'SET_PRODUCTION_READY', ready: true });
+        expect(elim(s, 'C')).toBe(true);
+        expect(s.winner).toBeNull();
+        for (const who of ['A', 'B', 'C']) expect(projectFor(s, who).notifications.some(n => n.title === 'COMANDANTE ELIMINADO' && /Ceci/.test(n.message))).toBe(true);
+        expect(rejects(s, 'C', { type: 'SET_PRODUCTION_READY', ready: true })).toMatch(/inválido/);
+        s = run(s, 'B', { type: 'SET_PRODUCTION_READY', ready: true });
+        expect(s.roundPhase).toBe('ACTION');
+    });
+
+    it('si era su turno, el turno pasa al siguiente y no vuelve a tocarle', () => {
+        let s = game3();
+        for (const p of ['A', 'B', 'C']) s = run(s, p, { type: 'SET_PRODUCTION_READY', ready: true });
+        const victim = cur(s);
+        const heir = ['A', 'B', 'C'].find(p => p !== victim)!;
+        s = settleRound(strip(s, victim, heir), seededRandom(3));
+        expect(elim(s, victim)).toBe(true);
+        expect(cur(s)).not.toBe(victim);
+        // Termina la ronda sin que le vuelva a tocar, y la siguiente tampoco lo incluye.
+        const seen = new Set<string>();
+        for (let i = 0; i < 4 && s.roundPhase === 'ACTION'; i++) { seen.add(cur(s)); s = run(s, cur(s), { type: 'END_TURN' }); }
+        expect(seen.has(victim)).toBe(false);
+        expect(s.roundPhase).toBe('PRODUCTION');
+        expect(s.turnOrder.map(i => String(s.players[i].id))).not.toContain(victim);
+    });
+
+    it('sus ofensivas pendientes se anulan y sus tratados terminan', () => {
+        let s = game3();
+        const t = (id: string, status: string, a: string, b: string) => ({ id, creatorId: a, targetPlayerId: b, status, clauses: [], createdAtMonth: 0, createdAtYear: 2100, history: [] });
+        const fake = { ...s.battleState, id: 'p1', attacker: { id: 'C', name: 'Ceci', color: '#fff' }, defender: { id: 'B', name: 'Beto', color: '#fff' }, phase: 'DEFENDER_COMMIT' } as any;
+        s = { ...strip(s, 'C', 'A'), pendingDefenses: [fake], treaties: [t('t1', 'ACTIVE', 'A', 'C'), t('t2', 'PENDING_START', 'C', 'B'), t('t3', 'ACTIVE', 'A', 'B')] as any };
+        s = run(s, 'A', { type: 'SET_PRODUCTION_READY', ready: true });
+        expect(s.pendingDefenses).toHaveLength(0);
+        expect(s.treaties.map(x => x.status)).toEqual(['EXPIRED', 'CANCELLED', 'ACTIVE']);
+    });
+
+    it('si queda un solo comandante, gana', () => {
+        let s = strip(newGame(), 'B', 'A');
+        s = run(s, 'A', { type: 'SET_PRODUCTION_READY', ready: true });
+        expect(s.winner?.id).toBe('A');
+        expect(s.victoryType).toBe('last_standing');
+        expect(s.deadline).toBeNull();
+        expect(s.notifications.some(n => n.title === 'VICTORIA TOTAL')).toBe(true);
+    });
+
+    it('perder el último país en batalla elimina, también con defensa automática', () => {
+        for (let seed = 1; seed <= 80; seed++) {
+            let s = toAction(newGame(seed));
+            const me = cur(s), foe = other(s);
+            const atk = allAttacks(s)[0];
+            // El rival se queda sólo con el país atacado.
+            s = { ...s, owners: Object.fromEntries(Object.entries(s.owners).map(([r, o]) => [r, String(o) === foe && r !== atk.targetId ? me : o])) };
+            s = run(s, me, { type: 'ATTACK', ...atk }, T0, seed);
+            const best = [...s.battleState!.attackerHand].sort((a, b) => b.tier - a.tier).slice(0, 3).map(c => c.id);
+            s = run(s, me, { type: 'BATTLE_COMMIT', cardIds: best });
+            s = applyDeadlines(s, T0 + 61 * MIN, seededRandom(2));
+            if (s.battleReports.at(-1)!.winner !== 'attacker') continue;
+            expect(elim(s, foe)).toBe(true);
+            expect(s.winner?.id).toBe(me);
+            return;
+        }
+        throw new Error('ninguna semilla con conquista');
+    });
+
+    it('en vivo también queda eliminado', () => {
+        let s = strip(game3(7, { ...DEFAULT_SETTINGS }), 'C', 'A');
+        s = run(s, 'A', { type: 'SET_PRODUCTION_READY', ready: true });
+        expect(elim(s, 'C')).toBe(true);
     });
 });

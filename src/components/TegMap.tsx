@@ -86,7 +86,8 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const openInventory = (filter: string | null = null) => { setInventoryFilter(filter); setPanel('inventory'); };
     const operationFromRegion = (id: OperationId, regionId?: string) => openOperation({ id, regionId });
     const iAmAttacker = !!battleState && String(battleState.attacker.id) === String(multiplayer.playerId);
-    const inProduction = roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver;
+    const meOut = !!players.find(p => String(p.id) === String(multiplayer.playerId))?.isEliminated;
+    const inProduction = roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver && !meOut;
 
     return (
         <div className="game-shell">

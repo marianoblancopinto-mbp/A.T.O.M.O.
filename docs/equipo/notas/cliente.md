@@ -63,3 +63,7 @@
 - Con `roundPhase === 'RESOLUTION'`: la barra del celular dice "Esperando defensas" o "Falta tu
   defensa"; el menú dice "Fin de ronda" y quiénes defienden. Nadie ve "Terminar turno" ni "Atacar".
 - En producción el menú ya no muestra "Tu turno" ni "Terminar turno" (el botón fallaba).
+
+## T26 — Eliminado y victoria por ser el último (2026-12-21)
+- El eliminado ve "Eliminado" con "Volver al menú" y "Ver la partida"; no le aparece la producción.
+- Victoria del último en pie: "Victoria total" (ganador, con las dos opciones de cierre) o "Ganó X".

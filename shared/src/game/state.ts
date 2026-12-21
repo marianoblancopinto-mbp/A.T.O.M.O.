@@ -127,6 +127,8 @@ export interface GameState {
     proxyWarCountry: string;
 
     winner: PlayerRef | null;
+    /** Cómo ganó: despliegue nuclear o último comandante en pie. */
+    victoryType?: 'nuclear' | 'last_standing';
     endgameChoice: 'victory' | 'destruction' | null;
 
     usedAttackSources: string[];

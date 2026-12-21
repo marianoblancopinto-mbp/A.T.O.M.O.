@@ -18,7 +18,7 @@
  */
 
 import type { GameState } from '../game/state';
-import { advanceTurn, finishRoundIfResolved } from './turn';
+import { advanceTurn, settleRound } from './turn';
 import { reconcile } from './reconcile';
 import { expireTurnBonuses } from './actions';
 import { autoDefense, resolveCommitted, clearBattleNotices, onPendingBattle } from './committed';
@@ -83,8 +83,8 @@ export function applyDeadlines(state: GameState, now: number, random: Random): G
             const before = s;
             s = r.ok ? reconcile(before, r.state) : { ...s, pendingDefenses: (s.pendingDefenses ?? []).filter(b => b.id !== due.id) };
             // Era la última defensa de una ronda terminada: año nuevo y producción, con el plazo desde ahí.
-            s = finishRoundIfResolved(s, random);
-            if (s.roundPhase !== before.roundPhase) s = syncDeadline(before, s, at);
+            s = settleRound(s, random);
+            if (s.roundPhase !== before.roundPhase || s.currentPlayerIndex !== before.currentPlayerIndex || s.winner) s = syncDeadline(before, s, at);
             continue;
         }
         const at = s.deadline!.at;
@@ -103,6 +103,7 @@ export function applyDeadlines(state: GameState, now: number, random: Random): G
             if (p) s = { ...s, players: expireTurnBonuses(s, p.id).players };
             s = notify(s, { type: 'NEUTRALIZED', title: 'TURNO VENCIDO', message: `${p?.name ?? 'Un comandante'} no actuó a tiempo y su turno terminó.`, color: '#ffcc00' });
         }
+        s = settleRound(s, random);
         s = syncDeadline(prev, { ...s, deadline: prev.deadline?.kind === 'production' && s.roundPhase === 'ACTION' ? null : s.deadline }, at);
     }
     return s;
