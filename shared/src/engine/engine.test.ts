@@ -216,3 +216,10 @@ describe('ronda y privacidad de notificaciones', () => {
         expect(done).not.toBeNull();
     });
 });
+
+describe('datos del mapa', () => {
+    it('todos los países tienen terreno', async () => {
+        const { REGIONS, REGION_BIOMES } = await import('../index');
+        expect(REGIONS.filter(r => !REGION_BIOMES[r.id]).map(r => r.id)).toEqual([]);
+    });
+});
