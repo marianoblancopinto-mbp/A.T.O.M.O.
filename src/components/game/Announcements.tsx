@@ -32,6 +32,7 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
     // --- Año nuevo y turno: se detectan por cambios y quedan en cola.
     const [pendingYear, setPendingYear] = useState<number | null>(null);
     const [pendingTurn, setPendingTurn] = useState(false);
+    const [outSeen, setOutSeen] = useState(false);
     const prevYear = useRef(gameDate.getUTCFullYear());
     const prevTurn = useRef<number | null>(null);
 
@@ -81,6 +82,15 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
                 </Announcement>
             );
         }
+        if (state.victoryType === 'last_standing') {
+            return (
+                <Announcement critical kicker="Fin de la guerra" title={iWon ? 'Victoria total' : `Ganó ${winner.name}`}
+                    actions={iWon ? <>
+                        <Button variant="primary" onClick={() => onEndgameChoice('victory')}>Finalizar operación</Button>
+                        <Button variant="danger" onClick={() => onEndgameChoice('destruction')}>Iniciar secuencia de ataque</Button>
+                    </> : undefined} />
+            );
+        }
         return (
             <Announcement critical tone="nuclear" kicker="Nuevo mensaje" title={iWon ? 'Misión cumplida' : 'Despliegue completado'}
                 actions={iWon ? <>
@@ -93,6 +103,18 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
                     : <>Atención: el Comandante {winner.name.toUpperCase()} desplegó su protocolo nuclear. La paz mundial se renegocia bajo sus términos.<br /><br />
                         <em>Esperando la decisión final del comandante victorioso…</em></>}
             </Announcement>
+        );
+    }
+
+    // Eliminado: se avisa una vez y después puede seguir mirando la partida.
+    const meOut = players.find(p => String(p.id) === String(myId))?.isEliminated;
+    if (meOut && !outSeen) {
+        return (
+            <Announcement critical tone="danger" kicker="Fin de transmisión" title="Eliminado"
+                actions={<>
+                    <Button variant="primary" tone="danger" onClick={() => { multiplayer.leaveGame(); window.location.reload(); }}>Volver al menú</Button>
+                    <Button variant="ghost" onClick={() => setOutSeen(true)}>Ver la partida</Button>
+                </>} />
         );
     }
 

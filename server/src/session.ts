@@ -13,7 +13,7 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
-    createGame, executeCommand, projectFor, needsAiMove, aiMove, reconcile, sanitizeSettings,
+    createGame, executeCommand, projectFor, needsAiMove, aiMove, reconcile, settleRound, sanitizeSettings,
     rollProxyWarCountry, DEFAULT_SETTINGS, MAX_PLAYERS, MIN_PLAYERS,
     type GameState, type GameSettings, type Random,
 } from '@atomo/shared';
@@ -125,7 +125,7 @@ export class GameSession {
 
     runAiMove() {
         if (!this.state || !needsAiMove(this.state)) return;
-        this.state = reconcile(this.state, aiMove(this.state));
+        this.state = settleRound(reconcile(this.state, aiMove(this.state)), this.random);
     }
 
     /** Estado listo para enviar a `playerId` (null = espectador). */
