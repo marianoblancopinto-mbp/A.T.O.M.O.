@@ -85,3 +85,10 @@
 - Fin de partida: una sola pantalla "Victoria" / "Ganó X" con el motivo (último en pie o despliegue
   nuclear). El ganador elige "Terminar en paz" o "Arrasar el mapa"; después, "Volver al menú". Sin
   "Terminar turno", "Atacar" ni panel de país con la partida terminada.
+
+## Revisión 21/12 — celular acostado y avisos arriba (2026-12-21)
+- Barra de turno, menú lateral y panel de país usan el diseño de celular también con poca altura
+  (`(max-width: 768px), (max-height: 500px)`, igual que `useIsPhone`). Antes, 844x390 mostraba el
+  de compu con el mapa ilegible.
+- En el celular los avisos van arriba, debajo de la barra de turno (antes tapaban los botones de
+  abajo: Producir, Forzar inicio, la mano de defensa).
