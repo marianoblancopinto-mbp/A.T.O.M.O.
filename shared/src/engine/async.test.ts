@@ -450,3 +450,22 @@ describe('eliminación al perder el último país', () => {
         expect(elim(s, 'C')).toBe(true);
     });
 });
+
+describe('lo ya visto se guarda en el servidor', () => {
+    it('un informe cerrado y el último aviso no vuelven en otro dispositivo', () => {
+        let s = toAction(newGame());
+        const attacker = cur(s), defender = other(s);
+        s = launch(s, anAttack(s));
+        const b = s.pendingDefenses[0];
+        s = run(s, defender, { type: 'BATTLE_COMMIT', battleId: b.id, cardIds: b.defenderHand.slice(0, 3).map(c => c.id) });
+        const rep = s.battleReports.at(-1)!.id;
+        const last = s.notifications.at(-1)!.id;
+        s = run(s, attacker, { type: 'MARK_SEEN', reportIds: [rep, 'inventado'], noticeId: last });
+        expect(projectFor(s, attacker).seen).toEqual({ [attacker]: { reports: [rep], notice: last } });
+        // El rival no ve lo de otro.
+        expect(projectFor(s, defender).seen).toEqual({});
+        // No retrocede.
+        s = run(s, attacker, { type: 'MARK_SEEN', noticeId: 1 });
+        expect(s.seen![attacker].notice).toBe(last);
+    });
+});

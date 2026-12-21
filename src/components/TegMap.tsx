@@ -8,7 +8,7 @@ import { ResourceCatalogModal } from './game/ResourceCatalogModal';
 import { ConfidentialInfoModal } from './game/ConfidentialInfoModal';
 import { Announcements } from './game/Announcements';
 import { CommittedBattle } from './game/CommittedBattle';
-import { BattleReportView } from './game/BattleReportView';
+import { BattleReportView, useBattleReport } from './game/BattleReportView';
 import { ProductionPhaseOverlay, ProductionBar } from './shared/overlays/ProductionPhaseOverlay';
 import { InventoryModal } from './InventoryModal';
 import { TreatiesPanel } from './game/treaties/TreatiesPanel';
@@ -40,6 +40,8 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const { gameStarted, players, owners, roundPhase, battleState } = state;
 
     const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+    const openReport = useBattleReport();
+    const myId = String(multiplayer.playerId);
     const [panel, setPanel] = useState<Panel>(null);
     const [inventoryFilter, setInventoryFilter] = useState<string | null>(null);
     const [mobileSidebar, setMobileSidebar] = useState(false);
@@ -121,7 +123,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
                     />
                 </div>
 
-                {!spectator && selectedRegionId && (
+                {!spectator && selectedRegionId && !state.winner && (
                     <RegionInfoPanel
                         selectedRegionId={selectedRegionId}
                         specialMissions={getSpecialMissions(state.proxyWarCountry)}
@@ -146,7 +148,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             {!spectator && !battleState?.isActive && myDefenses.length > 0 && (
                 <CommittedBattle key={myDefenses[0].id} battle={myDefenses[0]} pending={{ index: 1, total: myDefenses.length }} />
             )}
-            {!spectator && <BattleReportView />}
+            {!spectator && <BattleReportView report={openReport.report} close={openReport.close} />}
 
             {/* Origen del ataque */}
             {!spectator && attackSourceSelection && (
@@ -178,10 +180,15 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
 
             <Announcements
                 spectator={spectator}
+                reportOpen={!!openReport.report}
                 onEndgameChoice={choice => { actions.setEndgameChoice(choice); setAnimationIndex(0); }}
                 endgameAnimationDone={animationIndex >= REGIONS.length}
             />
-            {!spectator && <ToastHost hidden={n => n.title === 'DETENCIÓN MUTUA'} />}
+            {!spectator && !openReport.report && (
+                <ToastHost hidden={n => n.title === 'DETENCIÓN MUTUA' || n.type === 'GAME_OVER'
+                    // Una batalla propia ya se ve en su informe (o en la ventana de batalla en vivo).
+                    || (n.attackerId != null && String(n.attackerId) === myId) || (n.defenderId != null && String(n.defenderId) === myId)} />
+            )}
         </div>
     );
 };

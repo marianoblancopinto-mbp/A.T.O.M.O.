@@ -81,5 +81,6 @@ export function projectFor(state: GameState, viewerId: string | number | null): 
             .map(b => projectBattle(b, viewerId)),
         notifications,
         notification: notifications[notifications.length - 1] ?? null,
+        seen: viewerId != null && state.seen?.[String(viewerId)] ? { [String(viewerId)]: state.seen[String(viewerId)] } : {},
     };
 }

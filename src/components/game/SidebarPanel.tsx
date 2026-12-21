@@ -48,7 +48,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const closing = state.roundPhase === 'RESOLUTION';
     const defenders = [...new Set((state.pendingDefenses ?? []).map(b => b.defender.name))];
     const producing = state.roundPhase === 'PRODUCTION';
-    const isMyTurn = state.roundPhase === 'ACTION' && !!multiplayer.playerId && String(currentPlayer.id) === String(multiplayer.playerId);
+    const isMyTurn = state.roundPhase === 'ACTION' && !state.winner && !state.gameOver && !!multiplayer.playerId && String(currentPlayer.id) === String(multiplayer.playerId);
     const close = () => onCloseMobile?.();
     const go = (fn: () => void) => () => { fn(); close(); };
     const month = (gameDate.getUTCMonth() + 1).toString().padStart(2, '0');

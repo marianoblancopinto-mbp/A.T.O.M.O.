@@ -127,6 +127,8 @@ export interface GameState {
     proxyWarCountry: string;
 
     winner: PlayerRef | null;
+    /** Lo que cada jugador ya cerró (informes de batalla y último aviso), para que no se repita en otro dispositivo. */
+    seen?: Record<string, { reports: string[]; notice: number }>;
     /** Cómo ganó: despliegue nuclear o último comandante en pie. */
     victoryType?: 'nuclear' | 'last_standing';
     endgameChoice: 'victory' | 'destruction' | null;

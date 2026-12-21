@@ -194,7 +194,6 @@ export function eliminateDefeated(state: GameState, random: Random): GameState {
                 title: 'COMANDANTE ELIMINADO',
                 message: `${p.name} perdió su último país y quedó fuera de la partida.`,
                 color: p.color,
-                playerName: p.name,
             });
         }
     }
@@ -207,7 +206,6 @@ export function eliminateDefeated(state: GameState, random: Random): GameState {
             title: 'VICTORIA TOTAL',
             message: `${w.name} es el último comandante en pie.`,
             color: w.color,
-            playerName: w.name,
         });
     }
     if (!out.length) return next;

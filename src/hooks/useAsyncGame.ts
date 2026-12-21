@@ -175,18 +175,19 @@ export const useAsyncGame = () => {
         } catch (e) { setError(errMsg(e)); setStatus('ERROR'); return false; }
     }, [enter, open]);
 
-    const post = useCallback(async (action: string, body: unknown) => {
+    const post = useCallback(async (action: string, body: unknown, quiet = false) => {
         if (!gameId || !tokenRef.current) return;
-        setError(null);
+        if (!quiet) setError(null);
         try { apply(await call(`/games/${gameId}/${action}`, { method: 'POST', token: tokenRef.current, body })); }
-        catch (e) { setError(errMsg(e)); }
+        catch (e) { if (!quiet) setError(errMsg(e)); }
     }, [gameId, apply]);
 
     const startGame = useCallback(() => { void post('start', {}); }, [post]);
     /** Sólo anfitrión: termina la partida para todos (en el lobby, la cancela). */
     const endGame = useCallback(() => { void post('end', {}); }, [post]);
     const updateSettings = useCallback((settings: Partial<GameSettings>) => { void post('settings', { settings }); }, [post]);
-    const sendCommand = useCallback((command: Command) => { void post('command', { command }); }, [post]);
+    /** `quiet`: órdenes de la interfaz (marcar visto) que no borran ni muestran errores. */
+    const sendCommand = useCallback((command: Command, quiet = false) => { void post('command', { command }, quiet); }, [post]);
 
     const leaveGame = useCallback(() => {
         store.del('atomo_async_current');

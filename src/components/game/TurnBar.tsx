@@ -12,7 +12,8 @@ export const TurnBar: React.FC<{ onOpenMenu: () => void; onEndTurn: () => void; 
     const remaining = useCountdown(state.deadline?.at);
     const current = state.players[state.currentPlayerIndex];
     const closing = state.roundPhase === 'RESOLUTION';
-    const isMyTurn = !closing && !!current && !!multiplayer.playerId && String(current.id) === String(multiplayer.playerId);
+    const over = !!state.winner || state.gameOver;
+    const isMyTurn = !closing && !over && !!current && !!multiplayer.playerId && String(current.id) === String(multiplayer.playerId);
     const me = state.players.find(p => String(p.id) === String(multiplayer.playerId));
     const iMustDefend = closing && (state.pendingDefenses ?? []).some(b => String(b.defender.id) === String(multiplayer.playerId));
 
