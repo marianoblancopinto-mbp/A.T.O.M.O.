@@ -76,6 +76,23 @@ export const REGION_BIOMES: Record<string, BiomeDisplay> = {
     'espana': { types: ['URBAN'], description: 'Alta urbanización mediterránea' },
     'francia': { types: ['URBAN'], description: 'Alta densidad y centros urbanos' },
     'china': { types: ['URBAN'], description: 'Alta densidad poblaciona en la región oriental' },
+
+    // Completados el 2026-12-21 (estaban sin terreno).
+    'alaska': { types: ['MOUNTAIN', 'PLAIN'], description: 'Cordillera de Alaska / Tundra ártica' },
+    'california': { types: ['URBAN', 'MOUNTAIN'], description: 'Grandes metrópolis costeras / Sierra Nevada' },
+    'mejico': { types: ['MOUNTAIN', 'URBAN'], description: 'Sierras Madre / Valle de México' },
+    'texas': { types: ['PLAIN'], description: 'Grandes Llanuras y desierto de Chihuahua' },
+    'quebec': { types: ['JUNGLE'], description: 'Bosque boreal y escudo canadiense' },
+    'cuba': { types: ['PLAIN'], description: 'Llanuras agrícolas y sierras bajas' },
+    'venezuela': { types: ['JUNGLE', 'PLAIN'], description: 'Selva amazónica / Llanos del Orinoco' },
+    'kamchakta': { types: ['MOUNTAIN'], description: 'Volcanes y cordilleras de la península' },
+    'tailandia': { types: ['JUNGLE', 'URBAN'], description: 'Selva monzónica / Gran Bangkok' },
+    'etiopia': { types: ['MOUNTAIN'], description: 'Macizo etíope' },
+    'marruecos': { types: ['MOUNTAIN', 'PLAIN'], description: 'Cordillera del Atlas / Sahara' },
+    'costa_de_marfil': { types: ['JUNGLE'], description: 'Selva tropical de Guinea' },
+    'sudafrica': { types: ['PLAIN', 'MOUNTAIN'], description: 'Highveld y Karoo / Montes Drakensberg' },
+    'mozambique': { types: ['PLAIN'], description: 'Llanura costera y sabana' },
+    'madagascar': { types: ['JUNGLE', 'MOUNTAIN'], description: 'Selva oriental / Altiplano central' },
 };
 
 export const BIOME_DETAILS: Record<BiomeType, BiomeDetailData> = {

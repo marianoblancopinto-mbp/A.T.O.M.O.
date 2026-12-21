@@ -43,3 +43,9 @@
   'last_standing'`. La victoria nuclear ahora marca `victoryType: 'nuclear'`.
 - `settleRound` = eliminaciones + cierre de ronda hasta que no cambie nada. Corre tras cada comando,
   tras cada plazo vencido y tras la jugada de la IA neutral en vivo (session.ts).
+
+## Revisión 21/12 — terreno de los 15 países que faltaban (2026-12-21)
+- `biomeData.ts`: Alaska, California, México, Texas, Quebec, Cuba, Venezuela, Kamchatka, Tailandia,
+  Etiopía, Marruecos, Costa de Marfil, Sudáfrica, Mozambique y Madagascar tenían "Desconocido" y
+  ninguna bonificación. Terrenos elegidos por geografía (propuesta del equipo, Mariano puede
+  cambiarlos). Un test exige terreno para los 60 países.
