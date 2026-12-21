@@ -217,6 +217,32 @@ describe('ronda y privacidad de notificaciones', () => {
     });
 });
 
+describe('avisos de misiones', () => {
+    it('una misión secundaria la ven todos, con el nombre de quien la cumplió', () => {
+        let s = newGame();
+        s = { ...s, owners: { ...s.owners, espana: 'A' } };
+        s = { ...s, players: s.players.map(p => (p.id === 'A' ? { ...p, supplies: { ...p.supplies, energy: [{ id: 'e1', type: 'energy', originCountry: 'espana' }] } } : p)) };
+        const r = executeCommand(s, 'A', { type: 'ACTIVATE_MISSION', missionId: 'planta_desalinizacion', baseRegionId: 'espana', supplyIds: ['e1'] }, ctx());
+        if (!r.ok) throw new Error(r.reason);
+        for (const who of ['A', 'B']) {
+            const n = projectFor(r.state, who).notification!;
+            expect(n.title).toBe('PLANTA DESALINIZADORA');
+            expect(n.playerName).toBe('Ana');
+        }
+    });
+    it('los avisos nucleares y de espionaje son sólo para su dueño (salvo la alerta de despliegue)', async () => {
+        const { readFileSync } = await import('node:fs');
+        const src = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+        const calls = [...src.matchAll(/notify\(next, \{([\s\S]*?)\}\)\)/g)].map(m => m[1]);
+        const secret = calls.filter(c => /type: '(NUCLEAR_DESIGN|ESPIONAJE)'|EXTRACCIÓN DE MINERAL|CONSTRUCCIÓN DE SILO/.test(c));
+        expect(secret.length).toBeGreaterThanOrEqual(5);
+        for (const c of secret) expect(c).toMatch(/targetPlayerId: me\.id/);
+        const missions = calls.filter(c => /type: 'SECONDARY_MISSION'/.test(c) && !/MINERAL|SILO/.test(c));
+        expect(missions.length).toBeGreaterThanOrEqual(5);
+        for (const c of missions) expect(c).not.toMatch(/targetPlayerId/);
+    });
+});
+
 describe('datos del mapa', () => {
     it('todos los países tienen terreno', async () => {
         const { REGIONS, REGION_BIOMES } = await import('../index');

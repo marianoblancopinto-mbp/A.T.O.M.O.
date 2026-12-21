@@ -6,6 +6,7 @@ import { useGameContext } from '../../context/GameContext';
 import type { TechnologyType, RawMaterialType } from '../../types/productionTypes';
 import type { SpecialMission } from '../../data/missionData';
 import { Button } from '../../ui/components';
+import { MyColor } from './TurnBar';
 
 interface RegionInfoPanelProps {
     selectedRegionId: string;
@@ -56,7 +57,9 @@ export const RegionInfoPanel: React.FC<RegionInfoPanelProps> = ({
         <section className="region-panel" aria-label="País seleccionado">
             <div className="region-panel__head">
                 <h2 className="region-panel__title">{REGIONS.find(r => r.id === regionId)?.title}</h2>
-                <span className="ui-badge" style={{ color: owner?.color ?? 'var(--muted)' }}>{owner ? (iOwnIt ? 'Tuyo' : owner.name) : 'Neutral'}</span>
+                {iOwnIt && owner
+                    ? <MyColor color={owner.color} />
+                    : <span className="ui-badge" style={{ color: owner?.color ?? 'var(--muted)' }}>{owner ? owner.name : 'Neutral'}</span>}
                 {isMyTurn && !iOwnIt && <Button size="sm" variant="primary" tone="danger" onClick={onAttack}>Atacar</Button>}
                 <button type="button" className="ui-close" onClick={onClose} aria-label="Cerrar panel">✕</button>
             </div>

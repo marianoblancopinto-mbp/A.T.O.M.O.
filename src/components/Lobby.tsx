@@ -9,6 +9,7 @@ import { GameSettingsModal } from './shared/modals/GameSettingsModal';
 import { Button, Option, Section } from '../ui/components';
 import { useAccount, type AccountGame } from '../hooks/useAccount';
 import type { GamePace } from '../hooks/useTransport';
+import { MyColor } from './game/TurnBar';
 
 const TURN_OPTIONS = [
     { value: 10, label: '10 minutos (prueba)' },
@@ -157,7 +158,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                         <Section title={`Personal autorizado · ${lobbyPlayers.length}`}>
                             {lobbyPlayers.map((p, idx) => (
                                 <div key={p.playerId} className="ui-kv">
-                                    <span><span className="ui-muted">{String(idx + 1).padStart(2, '0')}</span> {p.name}{String(p.playerId) === String(playerId) ? ' (vos)' : ''}</span>
+                                    <span><span className="ui-muted">{String(idx + 1).padStart(2, '0')}</span> {String(p.playerId) === String(playerId) ? <MyColor color="var(--green)" name={p.name} /> : p.name}</span>
                                     {p.isHost && <span className="ui-badge" style={{ color: 'var(--yellow)' }}>Anfitrión</span>}
                                 </div>
                             ))}

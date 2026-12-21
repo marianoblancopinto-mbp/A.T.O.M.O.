@@ -67,3 +67,10 @@
 ## T26 — Eliminado y victoria por ser el último (2026-12-21)
 - El eliminado ve "Eliminado" con "Volver al menú" y "Ver la partida"; no le aparece la producción.
 - Victoria del último en pie: "Victoria total" (ganador, con las dos opciones de cierre) o "Ganó X".
+
+## Revisión 21/12 — sin palabras para el color propio (2026-12-21)
+- "(vos)" en la lista de producción y en la sala En vivo, y "Tuyo" en el panel del país, se
+  cambiaron por la ficha `MyColor` (regla de Mariano: nada de palabras para marcar lo propio).
+- Avisos de misiones (regla de Mariano, 21/12): las secundarias son públicas con "Transmisión de X";
+  las nucleares (diseño, mineral, silo) y de espionaje sólo para su dueño. Ya era así; quedó un test
+  que lo cuida. La alerta global de despliegue nuclear sigue pública (todos tienen que reaccionar).

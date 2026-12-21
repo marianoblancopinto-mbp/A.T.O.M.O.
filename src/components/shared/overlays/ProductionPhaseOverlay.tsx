@@ -3,6 +3,7 @@ import { useGameContext } from '../../../context/GameContext';
 import { useGameActions } from '../../../hooks/useGameActions';
 import { Modal, Section, Button } from '../../../ui/components';
 import { useCountdown } from '../../../hooks/useCountdown';
+import { MyColor } from '../../game/TurnBar';
 
 /**
  * PRETURNO — fase de producción simultánea al inicio de la ronda. Tapa el
@@ -84,8 +85,9 @@ export const ProductionPhaseOverlay: React.FC<{ onOpenInventory: () => void; onH
                     const isReady = ready.has(String(p.id));
                     return (
                         <div key={p.id} className="ui-kv">
-                            <span><span style={{ display: 'inline-block', width: 10, height: 10, background: p.color, marginRight: 8 }} />
-                                {p.name}{String(p.id) === String(localId) ? ' (vos)' : ''}</span>
+                            {String(p.id) === String(localId)
+                                ? <MyColor color={p.color} name={p.name} />
+                                : <span><span style={{ display: 'inline-block', width: 10, height: 10, background: p.color, marginRight: 8 }} />{p.name}</span>}
                             <span className={`ui-status ui-status--${isReady ? 'ok' : 'no'}`}>{isReady ? 'Listo' : 'Produciendo'}</span>
                         </div>
                     );
