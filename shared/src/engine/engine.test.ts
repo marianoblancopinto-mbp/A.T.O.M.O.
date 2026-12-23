@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, DEFAULT_SETTINGS, executeCommand, projectFor, seededRandom, needsAiMove, aiMove, validAttackSources,
-    availableCards, reconcile, type GameState, type EngineContext } from '../index';
+    availableCards, reconcile, botCandidates, type GameState, type EngineContext } from '../index';
 import { TECHNOLOGY_REQUIREMENTS, type TechnologyType } from '../productionTypes';
 
 const ctx = (seed = 1): EngineContext => ({ random: seededRandom(seed), now: 0 });
@@ -128,6 +128,24 @@ describe('preturno de producción', () => {
         expect(s.roundPhase).toBe('PRODUCTION');
         expect(toAction(newGame()).roundPhase).toBe('ACTION');
     });
+    it('si el anfitrión fuerza el inicio, todos ven quién cerró la producción', () => {
+        expect(rejects(newGame(), 'B', { type: 'FORCE_ACTION_PHASE' })).toBeTruthy();
+        const s = run(newGame(), 'A', { type: 'FORCE_ACTION_PHASE' });
+        expect(s.roundPhase).toBe('ACTION');
+        const last = s.notifications[s.notifications.length - 1];
+        expect(last.title).toBe('PRETURNO CERRADO');
+        expect(last.message).toContain(s.players.find(p => p.id === 'A')!.name);
+        expect(last.targetPlayerId).toBeUndefined();
+    });
+    it('el anfitrión puede reabrir la producción del primer año (temporal)', () => {
+        const s = toAction(newGame());
+        expect(rejects(s, 'B', { type: 'REOPEN_PRODUCTION' })).toBeTruthy();
+        const r = run(s, 'A', { type: 'REOPEN_PRODUCTION' });
+        expect(r.roundPhase).toBe('PRODUCTION');
+        expect(r.productionReadyIds).toEqual([]);
+        expect(rejects(r, 'A', { type: 'REOPEN_PRODUCTION' })).toBeTruthy();
+        expect(toAction(r).roundPhase).toBe('ACTION');
+    });
 });
 
 describe('combate', () => {
@@ -169,7 +187,7 @@ describe('ronda y privacidad de notificaciones', () => {
         let s = toAction(newGame());
         s = run(s, current(s), { type: 'END_TURN' });
         s = run(s, current(s), { type: 'END_TURN' });
-        expect(s.gameDate.getFullYear()).toBe(2101);
+        expect(s.gameDate.getUTCFullYear()).toBe(2101);
         expect(s.roundPhase).toBe('PRODUCTION');
     });
     it('perder el país de un silo destruye el silo y avisa sólo a su dueño', () => {
@@ -183,5 +201,51 @@ describe('ronda y privacidad de notificaciones', () => {
         expect(n.title).toBe('SILO DESTRUIDO');
         expect(projectFor(r, 'B').notification?.title).toBe('SILO DESTRUIDO');
         expect(projectFor(r, 'A').notification?.title).not.toBe('SILO DESTRUIDO');
+    });
+    it('el diseño nuclear completado le llega sólo a quien lo hizo (la carrera nuclear es secreta)', () => {
+        let done: GameState | null = null;
+        for (let seed = 1; seed < 300 && !done; seed++) {
+            const s = newGame(seed);
+            for (const who of ['A', 'B']) {
+                const cmd = botCandidates(projectFor(s, who), who, seededRandom(seed)).find(c => c.type === 'GENERATE_NUCLEAR_DESIGN');
+                if (!cmd) continue;
+                const r = executeCommand(s, who, cmd, ctx());
+                if (r.ok) { done = r.state; expect(projectFor(done, who).notification?.title).toBe('DISEÑO COMPLETADO'); expect(projectFor(done, who === 'A' ? 'B' : 'A').notification?.title).not.toBe('DISEÑO COMPLETADO'); break; }
+            }
+        }
+        expect(done).not.toBeNull();
+    });
+});
+
+describe('avisos de misiones', () => {
+    it('una misión secundaria la ven todos, con el nombre de quien la cumplió', () => {
+        let s = newGame();
+        s = { ...s, owners: { ...s.owners, espana: 'A' } };
+        s = { ...s, players: s.players.map(p => (p.id === 'A' ? { ...p, supplies: { ...p.supplies, energy: [{ id: 'e1', type: 'energy', originCountry: 'espana' }] } } : p)) };
+        const r = executeCommand(s, 'A', { type: 'ACTIVATE_MISSION', missionId: 'planta_desalinizacion', baseRegionId: 'espana', supplyIds: ['e1'] }, ctx());
+        if (!r.ok) throw new Error(r.reason);
+        for (const who of ['A', 'B']) {
+            const n = projectFor(r.state, who).notification!;
+            expect(n.title).toBe('PLANTA DESALINIZADORA');
+            expect(n.playerName).toBe('Ana');
+        }
+    });
+    it('los avisos nucleares y de espionaje son sólo para su dueño (salvo la alerta de despliegue)', async () => {
+        const { readFileSync } = await import('node:fs');
+        const src = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+        const calls = [...src.matchAll(/notify\(next, \{([\s\S]*?)\}\)\)/g)].map(m => m[1]);
+        const secret = calls.filter(c => /type: '(NUCLEAR_DESIGN|ESPIONAJE)'|EXTRACCIÓN DE MINERAL|CONSTRUCCIÓN DE SILO/.test(c));
+        expect(secret.length).toBeGreaterThanOrEqual(5);
+        for (const c of secret) expect(c).toMatch(/targetPlayerId: me\.id/);
+        const missions = calls.filter(c => /type: 'SECONDARY_MISSION'/.test(c) && !/MINERAL|SILO/.test(c));
+        expect(missions.length).toBeGreaterThanOrEqual(5);
+        for (const c of missions) expect(c).not.toMatch(/targetPlayerId/);
+    });
+});
+
+describe('datos del mapa', () => {
+    it('todos los países tienen terreno', async () => {
+        const { REGIONS, REGION_BIOMES } = await import('../index');
+        expect(REGIONS.filter(r => !REGION_BIOMES[r.id]).map(r => r.id)).toEqual([]);
     });
 });

@@ -75,7 +75,12 @@ export function projectFor(state: GameState, viewerId: string | number | null): 
         players: state.players.map(p => (sameId(p.id, viewerId) ? p : redactPlayer(p))),
         treaties: state.treaties.filter(t => sameId(t.creatorId, viewerId) || sameId(t.targetPlayerId, viewerId)),
         battleState: state.battleState ? projectBattle(state.battleState, viewerId) : null,
+        // Cada uno ve sólo las ofensivas pendientes en las que participa.
+        pendingDefenses: (state.pendingDefenses ?? [])
+            .filter(b => sameId(b.attacker.id, viewerId) || sameId(b.defender.id, viewerId))
+            .map(b => projectBattle(b, viewerId)),
         notifications,
         notification: notifications[notifications.length - 1] ?? null,
+        seen: viewerId != null && state.seen?.[String(viewerId)] ? { [String(viewerId)]: state.seen[String(viewerId)] } : {},
     };
 }

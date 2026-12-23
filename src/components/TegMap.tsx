@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { BattleOverlay } from './BattleOverlay';
 import { MapRender } from './game/MapRender';
 import { SidebarPanel } from './game/SidebarPanel';
+import { TurnBar } from './game/TurnBar';
 import { RegionInfoPanel } from './game/RegionInfoPanel';
 import { ResourceCatalogModal } from './game/ResourceCatalogModal';
 import { ConfidentialInfoModal } from './game/ConfidentialInfoModal';
 import { Announcements } from './game/Announcements';
 import { CommittedBattle } from './game/CommittedBattle';
-import { BattleReportView } from './game/BattleReportView';
-import { ProductionPhaseOverlay } from './shared/overlays/ProductionPhaseOverlay';
+import { BattleReportView, useBattleReport } from './game/BattleReportView';
+import { ProductionPhaseOverlay, ProductionBar } from './shared/overlays/ProductionPhaseOverlay';
 import { InventoryModal } from './InventoryModal';
 import { TreatiesPanel } from './game/treaties/TreatiesPanel';
 import { getSpecialMissions } from '../data/missionData';
@@ -17,7 +18,7 @@ import { REGIONS } from '../data/mapRegions';
 import { useBattleState } from '../hooks/useBattleState';
 import { useGameContext } from '../context/GameContext';
 import { useGameActions } from '../hooks/useGameActions';
-import { Modal, Option, Button } from '../ui/components';
+import { Modal, Option } from '../ui/components';
 import { ToastHost } from '../ui/ToastHost';
 import { OperationProvider, useOpenOperation } from '../ui/operations/OperationModal';
 import type { OperationId } from '../ui/operations/specs';
@@ -39,9 +40,17 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const { gameStarted, players, owners, roundPhase, battleState } = state;
 
     const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+    const openReport = useBattleReport();
+    const myId = String(multiplayer.playerId);
     const [panel, setPanel] = useState<Panel>(null);
     const [inventoryFilter, setInventoryFilter] = useState<string | null>(null);
     const [mobileSidebar, setMobileSidebar] = useState(false);
+    // Preturno minimizado para mirar el mapa. Vuelve a abrirse en cada ronda nueva.
+    const productionRound = roundPhase === 'PRODUCTION' ? state.gameDate.getUTCFullYear() : null;
+    const [hiddenRound, setHiddenRound] = useState<number | null>(null);
+    const productionHidden = hiddenRound !== null && hiddenRound === productionRound;
+    // Ofensivas por correspondencia que esperan mi defensa: se responden de a una.
+    const myDefenses = (state.pendingDefenses ?? []).filter(b => String(b.defender.id) === String(multiplayer.playerId));
 
     // Animación final: recolorea el mapa SÓLO en pantalla (no toca el estado del servidor).
     const [animatedOwners, setAnimatedOwners] = useState<Record<string, string | number | null>>({});
@@ -79,6 +88,8 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
     const openInventory = (filter: string | null = null) => { setInventoryFilter(filter); setPanel('inventory'); };
     const operationFromRegion = (id: OperationId, regionId?: string) => openOperation({ id, regionId });
     const iAmAttacker = !!battleState && String(battleState.attacker.id) === String(multiplayer.playerId);
+    const meOut = !!players.find(p => String(p.id) === String(multiplayer.playerId))?.isEliminated;
+    const inProduction = roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver && !meOut;
 
     return (
         <div className="game-shell">
@@ -97,7 +108,11 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
 
             <div className="game-main">
                 {!spectator && (
-                    <Button size="sm" className="game-menu-toggle" onClick={() => setMobileSidebar(true)}>Menú</Button>
+                    <TurnBar onOpenMenu={() => setMobileSidebar(true)} showTurn={!inProduction}
+                        onEndTurn={() => { actions.endTurn(); setSelectedRegionId(null); }} />
+                )}
+                {inProduction && productionHidden && (
+                    <ProductionBar isSpectator={spectator} onOpenInventory={() => openInventory()} onShow={() => setHiddenRound(null)} />
                 )}
                 <div className="game-map">
                     <MapRender
@@ -108,7 +123,7 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
                     />
                 </div>
 
-                {!spectator && selectedRegionId && (
+                {!spectator && selectedRegionId && !state.winner && (
                     <RegionInfoPanel
                         selectedRegionId={selectedRegionId}
                         specialMissions={getSpecialMissions(state.proxyWarCountry)}
@@ -123,13 +138,17 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
             </div>
 
             {/* Fases que bloquean el juego */}
-            {roundPhase === 'PRODUCTION' && !state.winner && !state.gameOver && (
-                <ProductionPhaseOverlay isSpectator={spectator} onOpenInventory={() => openInventory()} />
+            {inProduction && !productionHidden && (
+                <ProductionPhaseOverlay isSpectator={spectator} onOpenInventory={() => openInventory()}
+                    onHide={() => setHiddenRound(productionRound)} onOpenMenu={() => setMobileSidebar(true)} />
             )}
             {battleState?.isActive && (battleState.phase === 'ATTACKER_COMMIT' || battleState.phase === 'DEFENDER_COMMIT'
                 ? <CommittedBattle battle={battleState} />
                 : <BattleOverlay battleState={battleState} onOpenInventory={() => openInventory()} />)}
-            {!spectator && <BattleReportView />}
+            {!spectator && !battleState?.isActive && myDefenses.length > 0 && (
+                <CommittedBattle key={myDefenses[0].id} battle={myDefenses[0]} pending={{ index: 1, total: myDefenses.length }} />
+            )}
+            {!spectator && <BattleReportView report={openReport.report} close={openReport.close} />}
 
             {/* Origen del ataque */}
             {!spectator && attackSourceSelection && (
@@ -161,10 +180,15 @@ const GameScreen: React.FC<{ spectator: boolean }> = ({ spectator }) => {
 
             <Announcements
                 spectator={spectator}
+                reportOpen={!!openReport.report}
                 onEndgameChoice={choice => { actions.setEndgameChoice(choice); setAnimationIndex(0); }}
                 endgameAnimationDone={animationIndex >= REGIONS.length}
             />
-            {!spectator && <ToastHost hidden={n => n.title === 'DETENCIÓN MUTUA'} />}
+            {!spectator && !openReport.report && (
+                <ToastHost hidden={n => n.title === 'DETENCIÓN MUTUA' || n.type === 'GAME_OVER'
+                    // Una batalla propia ya se ve en su informe (o en la ventana de batalla en vivo).
+                    || (n.attackerId != null && String(n.attackerId) === myId) || (n.defenderId != null && String(n.defenderId) === myId)} />
+            )}
         </div>
     );
 };

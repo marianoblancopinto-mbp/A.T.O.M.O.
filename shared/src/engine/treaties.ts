@@ -90,7 +90,7 @@ export function proposeTreaty(state: GameState, actorId: unknown, input: { treat
             status: 'PENDING_APPROVAL',
             clauses,
             createdAtMonth: state.turnOrderIndex,
-            createdAtYear: state.gameDate.getFullYear(),
+            createdAtYear: state.gameDate.getUTCFullYear(),
             history: [entry],
         };
     const treaties = existing ? state.treaties.map(t => (t.id === treaty.id ? treaty : t)) : [...state.treaties, treaty];
@@ -110,7 +110,7 @@ export function respondTreaty(state: GameState, actorId: unknown, treatyId: unkn
     const entry = { date: new Date(ctx.now), action: accept ? 'ACCEPTED' : 'REJECTED', actorId: t.targetPlayerId };
     // Las cláusulas se ejecutan al comenzar el año siguiente.
     const updated: Treaty = accept
-        ? { ...t, status: 'PENDING_START', createdAtYear: state.gameDate.getFullYear() + 1, history: [...t.history, entry] }
+        ? { ...t, status: 'PENDING_START', createdAtYear: state.gameDate.getUTCFullYear() + 1, history: [...t.history, entry] }
         : { ...t, status: 'REJECTED', history: [...t.history, entry] };
     return ok(notify({ ...state, treaties: state.treaties.map(x => (x.id === t.id ? updated : x)) }, {
         type: 'SECONDARY_MISSION',
@@ -151,7 +151,7 @@ function moveCard(state: GameState, fromId: unknown, toId: unknown, cardId: stri
 }
 
 export function processTreatiesForNewYear(state: GameState, random: Random): GameState {
-    const year = state.gameDate.getFullYear();
+    const year = state.gameDate.getUTCFullYear();
     let next = state;
     for (const treaty of state.treaties) {
         if (treaty.status === 'PENDING_START' && year >= treaty.createdAtYear) {
@@ -168,7 +168,7 @@ export function processTreatiesForNewYear(state: GameState, random: Random): Gam
                     }
                 }
             }
-            next = { ...next, treaties: next.treaties.map(t => (t.id === treaty.id ? { ...t, status: 'ACTIVE' as const, history: [...t.history, { date: new Date(year, 0, 1), action: 'ACTIVATED', actorId: 'SYSTEM' }] } : t)) };
+            next = { ...next, treaties: next.treaties.map(t => (t.id === treaty.id ? { ...t, status: 'ACTIVE' as const, history: [...t.history, { date: new Date(Date.UTC(year, 0, 1)), action: 'ACTIVATED', actorId: 'SYSTEM' }] } : t)) };
             continue;
         }
         if (treaty.status === 'ACTIVE') {

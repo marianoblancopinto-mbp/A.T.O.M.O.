@@ -16,8 +16,9 @@ npm run dev         # cliente (Vite)
 
 ## Equipo: cómo una sesión toma un rol
 
-El proyecto se trabaja con un equipo de roles (`docs/equipo/EQUIPO.md`): producto (lead), motor,
-servidor y cliente. Toda sesión nueva, antes de tocar nada:
+El proyecto se trabaja con un equipo de roles (`docs/equipo/EQUIPO.md`): experto de producto
+(`producto`, lead), experto técnico (`tecnico`) y los especialistas motor, servidor y cliente.
+Toda sesión nueva, antes de tocar nada:
 
 1. **Identifica su rol**: el que nombra el pedido; si no nombra ninguno y la tarea cae claramente
    en uno, toma ese y lo dice. Una sesión para "lo que toque" es **producto**.
@@ -29,11 +30,15 @@ servidor y cliente. Toda sesión nueva, antes de tocar nada:
 
 ## Reglas
 
+- **Poco texto (D12, Mariano):** nada de texto que no agregue nada. Sin textos de ayuda redundantes,
+  subtítulos ni frases de ambiente debajo de botones o títulos: alcanza con la etiqueta pelada. Sólo
+  queda el texto que cambia lo que el jugador hace (un dato, un aviso, un error).
 - **Estándar de diseño común:** `docs/equipo/ESTANDAR-DISENO.md` vale para todos los proyectos y toda
   sesión lo sigue. Lo mantiene Iris: no se edita desde acá; los cambios se le piden con un issue
   `solicitud`, y la copia se mantiene idéntica a la de `taller`.
-- Nadie commitea en `main`: rama + PR por tarea; el merge es de Mariano. Lo que llega a `main` se
-  publica solo (Vercel y Render).
+- Nadie commitea en `main`: rama + PR por tarea. Desde D10 el lead (producto) mergea sus PRs cuando
+  todos los chequeos pasan, sin pedirle permiso a Mariano, y le cuenta qué mergeó. Lo que llega a
+  `main` se publica solo (Vercel y Render). Vercel, Render y la base siguen siendo de Mariano.
 - El servidor es la única autoridad: las reglas viven en `shared/` (el motor), nunca en la
   pantalla.
 - Regla de Mariano (2026-12-14): *"let's not waste time on windows/linux cross compatibility at

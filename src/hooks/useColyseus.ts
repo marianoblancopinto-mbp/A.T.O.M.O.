@@ -234,8 +234,8 @@ export const useColyseus = () => {
     }, []);
 
     /** Manda una intención de juego. El resultado llega como un nuevo 'state' (o 'rejected'). */
-    const sendCommand = useCallback((command: Command) => {
-        setError(null);
+    const sendCommand = useCallback((command: Command, quiet = false) => {
+        if (!quiet) setError(null);
         roomRef.current?.send('command', command);
     }, []);
 

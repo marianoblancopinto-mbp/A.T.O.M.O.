@@ -45,8 +45,7 @@ tener una versión terminada del juego. Orden, de lo más chico y barato a lo m�
 10. **T10** (cliente): mensaje claro cuando En vivo no tiene servidor. PR #9.
 11. **T11** (cliente): `?seat` también en Correspondencia, para probar los dos lados en un navegador. PR #9.
 12. **T12** (cliente y servidor): países del mapa elegibles con teclado, y una ronda completa de
-    Correspondencia probada contra el servicio.
-13. **T13** (producto, con Mariano): dos dudas de reglas que encontró T3.
+    Correspondencia probada contra el servicio. Terminada (PR #10, vista en el sitio).
 
 Lo que T2, T3, T4 o T5 encuentren roto que impida terminar una partida entra arriba de T6 como
 tarea nueva (T10, T11…), con el mismo formato.
@@ -94,6 +93,9 @@ tarea nueva (T10, T11…), con el mismo formato.
   lo confirma: "El modo en vivo todavía no está disponible en este sitio: falta conectar su
   servidor." Correspondencia publicada anda: partida `c3h5m275a` (2026-12-15), el preturno y un
   turno vencieron solos y la partida siguió.
+  2026-12-16: con el sí de Mariano, se agregó `VITE_SERVER_URL=atomo-server.onrender.com` en
+  Vercel (`atomo2100`, producción y previews) y se volvió a publicar; el servicio `atomo-server`
+  de Render ya existía. Falta probar En vivo de punta a punta en el sitio.
 
 ### T3 — Una partida completa hasta la victoria, en los dos modos
 - **Rol:** motor.
@@ -112,8 +114,11 @@ tarea nueva (T10, T11…), con el mismo formato.
   `src/components/shared/modals/RulesModal.tsx`), o pararse y reportarlo si la duda es de reglas.
 - **Terminada cuando:** el test pasa en los dos modos y llega a un ganador; cada arreglo está
   explicado en el PR con la línea del manual que respeta.
-- **Estado:** en un PR (rama `claude/modest-thompson-7xuqgk`). El test llega a la victoria en los
-  dos modos sin arreglar nada del motor. Salieron dos dudas de reglas para Mariano: T13.
+- **Estado:** terminada (PR #12, `shared/src/engine/partida.test.ts`). Llega a la victoria en los
+  dos modos sin arreglar nada del motor. En Correspondencia la batalla sigue el esquema de T17 (la
+  ofensiva queda pendiente con su plazo y el defensor la responde por su id). Salieron dos dudas de
+  reglas: el país del diseño nuclear (resuelto en T22a) y dónde se arma la red de espionaje (el
+  manual dice cualquier país propio, hasta 4; el motor acepta 4 sedes fijas).
 
 ### T4 — Avisos que quedan en pantalla después de una batalla
 - **Rol:** cliente.
@@ -221,16 +226,114 @@ tarea nueva (T10, T11…), con el mismo formato.
   el servicio (memoria y Postgres): ataque, defensa a mano (el aviso "OFENSIVA EN CURSO" se va),
   defensa vencida (defiende el sistema) y turno vencido (pasa al otro).
 - **Terminada cuando:** el test pasa, y en el sitio se juega un ataque eligiendo el país.
-- **Estado:** en un PR. Falta el ataque en el sitio después del merge.
+- **Estado:** terminada (PR #10). En el sitio, partida `c86abjvmg` (plazo 10 min): ataque eligiendo el
+  país, defensa a mano (aparece el informe y el aviso "OFENSIVA EN CURSO" se va) y defensa vencida
+  (el sistema defiende solo y el turno sigue).
 
-### T13 — Dos dudas de reglas que encontró T3
-- **Rol:** producto (decide Mariano); después motor.
-- **Por qué:** el motor y el manual del juego (`RulesModal.tsx`) no dicen lo mismo en dos puntos.
-- **Qué:**
-  1. El aviso "DISEÑO COMPLETADO" es público y dice en qué país está el diseño, pero el manual
-     trata los diseños como algo a descubrir (`RulesModal.tsx:512-513`). ¿Se oculta el país?
-  2. El manual dice que la red de espionaje va en "uno de tus países", cada país una sola vez y
-     hasta 4 por jugador (`RulesModal.tsx:530-532`); el motor sólo acepta 4 sedes fijas y no
-     controla repetición ni máximo. ¿Se ajusta el motor al manual o el manual al motor?
-- **Terminada cuando:** Mariano decidió (queda en `DECISIONES.md`) y motor lo aplicó con test.
-- **Estado:** pendiente (espera a Mariano)
+### T13 — Cuentas con alias y PIN
+- **Rol:** servidor y cliente. Pedido de Mariano (D11).
+- **Por qué:** después de una partida de prueba, Mariano pidió un esquema tipo usuario y
+  contraseña sin datos del jugador: un alias y un PIN, con una pantalla para crear la cuenta y otra
+  para iniciar sesión, y que al abrir el navegador nadie quede adentro solo.
+- **Qué:** cuentas en `atomo_accounts` (alias único sin importar mayúsculas, acentos ni espacios;
+  del PIN sólo se guarda la huella con sal). `POST /api/accounts`, `POST /api/sessions`,
+  `GET /api/me` (la cuenta y sus partidas). Crear y unirse a Correspondencia piden la sesión; el
+  nombre en la partida es el alias; la misma cuenta desde otro dispositivo vuelve a su asiento
+  aunque la partida haya empezado. La sesión y los asientos se guardan en `sessionStorage`: duran
+  lo que la pestaña. Los enlaces personales siguen andando; los asientos de antes no tienen
+  cuenta y entran sólo por enlace.
+- **Terminada cuando:** tests en `server/src/async/service.test.ts` (alias repetido, PIN inválido,
+  sin sesión, inicio de sesión, volver al asiento, cuenta nueva con la partida empezada, cerrar
+  sesión) y la entrada probada en el sitio.
+- **Estado:** terminada (PR #15).
+
+### T14 — Inventario ordenado por tipo
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): "está como todo suelto ahora… las tecnologías
+  por tipo de tecnología… manufacturas, alimentos… Lo mismo con materias primas."
+- **Qué:** en el inventario, suministros y tecnologías agrupados en Alimentos, Manufacturas y
+  Energía; las materias primas, según el suministro para el que sirven. Dentro de cada grupo, por
+  nombre. Los catálogos de Materias primas y Tecnologías, igual. El menú lateral no se toca.
+- **Estado:** terminada (PR #16).
+
+### T15 — Ver el mapa durante la fase de producción
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): "la ventana de producción sea como una cosa que
+  uno puede minimizar y maximizar… ver el mapa completo. Uno puede hacer clic en los países y ver
+  qué recursos tiene".
+- **Qué:** "Ver mapa" en la ventana de producción la minimiza a una franja sobre el mapa (listos,
+  Producir suministros, Estoy listo, Volver a producción). Con el mapa libre, tocar un país abre su
+  panel con recursos. En cada ronda nueva la ventana vuelve a abrirse.
+- **Estado:** terminada (PR #17).
+
+### T16 — El anfitrión termina la partida para todos
+- **Rol:** servidor y cliente. Pedido de Mariano (2026-12-16): "en la parte de comandos del
+  anfitrión la posibilidad de terminar la partida entera, así no queda atrapado en el link".
+- **Qué:** `POST /api/games/:id/end` (sólo anfitrión): en la sala la cancela, en juego es
+  `END_GAME`. En la sala: "Volver al menú" para todos y "Cancelar partida" para el anfitrión. En
+  el juego, "Terminar la partida para todos" con confirmación. Abrir una partida cancelada vuelve
+  al menú con un aviso, en vez de quedarse cargando.
+- **Estado:** hecho (PR #18).
+
+### T17 — Correspondencia: varios ataques en un mismo turno
+- **Rol:** motor y cliente. Pedido de Mariano (2026-12-16): "si yo estoy jugando mi turno y sé que
+  la persona no me va a contestar hasta dentro de varias horas, quiero poder lanzarle varios
+  ataques y que después lo responda todos él".
+- **Qué:** al comprometer sus 3 cartas contra un jugador, la ofensiva pasa a
+  `state.pendingDefenses` con su propio plazo (`defenseDeadlineAt` = ahora + tiempo de turno) y el
+  atacante sigue jugando: su reloj no se pausa. El defensor responde cada una por su `battleId`,
+  en cualquier orden y aunque no sea su turno; si no responde, se defiende sola al vencer su plazo.
+  Un país con una ofensiva pendiente no puede ser origen ni blanco de otra. Si el frente cambió de
+  dueño antes de resolverse, la ofensiva se anula. Expulsar a un jugador anula las suyas. En vivo
+  no cambia.
+- **Estado:** hecho (PR #19).
+
+### T18 — Instalar el juego como programa
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): usar el juego "tanto desde la web como quizás
+  desde una aplicación que uno puede tener en la computadora, como un programa". Se acordó hacer
+  el sitio instalable (no una aplicación de escritorio aparte).
+- **Qué:** `public/manifest.webmanifest`, íconos en `public/icons/` y un service worker mínimo
+  (`public/sw.js`) que no guarda nada en caché: la API y el juego salen siempre de la red; sin
+  conexión muestra un aviso. Chrome y Edge ofrecen "Instalar A.T.O.M.O." y se abre en su propia
+  ventana con su ícono. El título de la pestaña pasa de "teg" a "A.T.O.M.O.".
+- **Estado:** hecho (PR #20).
+
+### T19 — Pantalla de inicio sin texto de más
+- **Rol:** cliente. Pedido de Mariano (2026-12-16): sacar "Guerra fría · año 2100" y los textos
+  debajo de En vivo y Correspondencia, "dejá solamente átomo". Queda como principio (D12).
+- **Qué:** en `Lobby.tsx` se van la frase de ambiente (entrada e inicio) y los textos de ayuda de
+  las opciones (En vivo, Correspondencia, Iniciar sesión, Crear cuenta). El aviso de privacidad
+  queda en una línea: "No uses tu nombre real ni datos personales."
+- **Estado:** hecho (PR #21).
+
+### T20 — Cuenta Dev y partidas contra IAs
+- **Rol:** motor, servidor y cliente. Pedido de Mariano (2026-12-16): una cuenta "Dev" con PIN 0000
+  para jugar solo contra 2 o 3 IAs que operan solas, eligiendo cuántas, "sin saber lo que ellos
+  piensan". Y aprovechar para hacer un buen algoritmo de IA reutilizable en otras partes del juego.
+- **Qué:** `shared/src/engine/bot.ts` (ver README, "Jugadores de IA"): defiende, juega batallas en
+  vivo y comprometidas, evalúa y propone tratados, produce, corre la carrera nuclear y ataca donde
+  una simulación le da buenas chances; personalidad fija por asiento. Decide con su vista, sin
+  trampa. En el servidor: la cuenta Dev se crea sola al entrar con Dev y 0000 (nadie más puede
+  tomar ese alias); `POST /api/games` con `bots` (1 a 7, sólo Dev) sienta esas IAs y arranca ya;
+  las IAs juegan en el mismo pedido de cada jugada y al consultar. En la pantalla, Dev elige
+  cuántas IAs.
+- **Estado:** hecho (PR #22).
+
+### T21 — Celular: mapa que se mueve y menú en producción
+- **Rol:** cliente. Reporte de Mariano (2026-12-17), jugando en el celular: el mapa no se puede mover
+  de lado a lado, y en la fase de producción no se llega al menú (ni a las misiones).
+- **Qué:** el mapa se arrastra con un dedo, se agranda pellizcando (o con la rueda en la compu); en
+  un celular vertical arranca agrandado. Un arrastre no selecciona país; un toque sí. El botón Menú
+  queda por encima de la franja de producción, y la ventana de producción trae su propio Menú en
+  pantallas chicas.
+- **Causa:** el mapa era un dibujo fijo que se achicaba al ancho de la pantalla; el botón Menú estaba
+  en la misma capa que la franja de producción (que lo tapaba) y debajo de la ventana de producción.
+  Nadie lo había probado en tamaño celular.
+- **Estado:** hecho (PR #23).
+
+### T22 — Arreglos de la primera revisión de interfaz
+- **Rol:** motor y cliente. Mariano (2026-12-17) eligió todos los hallazgos de la revisión semanal
+  menos el 6 (los colores quedan como están), y sumó: que cada jugador vea claro qué color es.
+- **Qué (un PR cada uno):** (a) el aviso de diseño nuclear sólo le llega a quien lo hizo; (b) en el
+  celular, barra con turno, plazo y Terminar turno; (c) avisos de a uno, pérdidas propias en rojo;
+  (d) producción en celular en una columna con pestañas; (e) batallas: menos texto y las ventajas a
+  la vista; (f) menos texto en producción, ataque y defensa; (g) marca del color propio.
+- **Estado:** hecho: (a) PR #24, (b) #25, (g) #26, (c) #27, (d) #28, (f) #29, (e) #30.

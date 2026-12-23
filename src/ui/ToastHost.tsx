@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { useGameContext } from '../context/GameContext';
 import type { MissionNotification } from '@atomo/shared';
+import { toneFor } from './toastTone';
 import type { Tone } from './components';
 
 /**
@@ -9,17 +11,6 @@ import type { Tone } from './components';
  * arriba a la derecha y se cierran solos; nunca tapan un diálogo.
  */
 
-const TONE_BY_TYPE: Record<MissionNotification['type'], Tone> = {
-    CONQUEST: 'default',
-    SECONDARY_MISSION: 'mission',
-    ESPIONAJE: 'intel',
-    NUCLEAR_DESIGN: 'nuclear',
-    NUCLEAR_ALERT: 'nuclear',
-    NEUTRALIZED: 'danger',
-    ROUTE_BROKEN: 'warn',
-    ROUTE_RESTORED: 'default',
-    GAME_OVER: 'default',
-};
 
 const MAX_VISIBLE = 3;
 
@@ -43,6 +34,7 @@ const Toast: React.FC<{ tone: Tone; title: string; from?: string; ms: number; on
 
 export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean }> = ({ hidden }) => {
     const { state, multiplayer, dismissNotification, dismissedNotificationIds } = useGameContext();
+    const phone = useIsPhone(); // en el celular, de a uno
 
     // Al conectarse sólo se muestra la última notificación, no el historial completo.
     const baseline = useRef<number | null>(null);
@@ -52,7 +44,7 @@ export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean 
 
     const visible = state.notifications
         .filter(n => n.id > (baseline.current ?? 0) && !dismissedNotificationIds.has(n.id) && !hidden?.(n))
-        .slice(-MAX_VISIBLE);
+        .slice(-(phone ? 1 : MAX_VISIBLE));
 
     return (
         <div className="ui-toasts" aria-live="polite">
@@ -61,10 +53,10 @@ export const ToastHost: React.FC<{ hidden?: (n: MissionNotification) => boolean 
                     {multiplayer.error}
                 </Toast>
             )}
-            {visible.map(n => (
+            {!(phone && multiplayer.error) && visible.map(n => (
                 <Toast
                     key={n.id}
-                    tone={TONE_BY_TYPE[n.type] ?? 'default'}
+                    tone={toneFor(n, multiplayer.playerId)}
                     title={n.title}
                     from={n.playerName}
                     ms={n.type === 'NEUTRALIZED' || n.type === 'NUCLEAR_ALERT' ? 10000 : 6000}

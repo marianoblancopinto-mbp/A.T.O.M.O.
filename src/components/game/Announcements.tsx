@@ -20,11 +20,13 @@ import { Announcement, Button } from '../../ui/components';
 
 interface Props {
     spectator?: boolean;
+    /** Hay un informe de batalla abierto: el fin de partida espera a que se archive. */
+    reportOpen?: boolean;
     onEndgameChoice: (choice: 'victory' | 'destruction') => void;
     endgameAnimationDone: boolean;
 }
 
-export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, endgameAnimationDone }) => {
+export const Announcements: React.FC<Props> = ({ spectator, reportOpen, onEndgameChoice, endgameAnimationDone }) => {
     const { state, multiplayer, dismissNotification, dismissedNotificationIds } = useGameContext();
     const { players, currentPlayerIndex, gameDate, roundPhase, winner, endgameChoice, gameOver, battleState } = state;
     const myId = multiplayer.playerId;
@@ -32,11 +34,12 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
     // --- Año nuevo y turno: se detectan por cambios y quedan en cola.
     const [pendingYear, setPendingYear] = useState<number | null>(null);
     const [pendingTurn, setPendingTurn] = useState(false);
-    const prevYear = useRef(gameDate.getFullYear());
+    const [outSeen, setOutSeen] = useState(false);
+    const prevYear = useRef(gameDate.getUTCFullYear());
     const prevTurn = useRef<number | null>(null);
 
     useEffect(() => {
-        const year = gameDate.getFullYear();
+        const year = gameDate.getUTCFullYear();
         if (year > prevYear.current) setPendingYear(year);
         prevYear.current = year;
     }, [gameDate]);
@@ -68,31 +71,36 @@ export const Announcements: React.FC<Props> = ({ spectator, onEndgameChoice, end
         );
     }
 
-    // 2. Fin de partida
+    // 2. Fin de partida: una sola pantalla, después del último informe.
     if (winner) {
+        if (reportOpen) return null;
         const iWon = String(winner.id) === String(myId);
-        if (endgameChoice) {
-            if (!endgameAnimationDone) return null; // se ve la animación del mapa
-            return (
-                <Announcement critical tone={endgameChoice === 'victory' ? 'default' : 'nuclear'} kicker="Operación concluida"
-                    title={endgameChoice === 'victory' ? 'Nuevo orden mundial' : 'Tierra arrasada'}
-                    actions={<Button variant="primary" onClick={() => { multiplayer.leaveGame(); window.location.reload(); }}>Nueva operación</Button>}>
-                    {winner.name.toUpperCase()} controla el mundo.
-                </Announcement>
-            );
-        }
+        const why = state.victoryType === 'last_standing' ? 'Último comandante en pie.' : 'Despliegue nuclear completado.';
+        const title = iWon ? 'Victoria' : `Ganó ${winner.name}`;
+        const toMenu = <Button variant="primary" onClick={() => { multiplayer.leaveGame(); window.location.reload(); }}>Volver al menú</Button>;
+        if (endgameChoice && !endgameAnimationDone) return null; // se ve la animación del mapa
+        // El ganador elige cómo termina el mapa; los demás pueden irse cuando quieran.
+        const choosing = iWon && !endgameChoice;
         return (
-            <Announcement critical tone="nuclear" kicker="Nuevo mensaje" title={iWon ? 'Misión cumplida' : 'Despliegue completado'}
-                actions={iWon ? <>
-                    <Button variant="primary" onClick={() => onEndgameChoice('victory')}>Finalizar operación</Button>
-                    <Button variant="danger" onClick={() => onEndgameChoice('destruction')}>Iniciar secuencia de ataque</Button>
-                </> : undefined}>
-                {iWon
-                    ? <>Felicitaciones, Comandante {winner.name.toUpperCase()}. Desplegamos nuestro protocolo nuclear antes que nuestros enemigos y ya contamos con sus rendiciones incondicionales.<br /><br />
-                        <em>¿Finalizar en paz, o arrasar a los que no pueden ser reformados?</em></>
-                    : <>Atención: el Comandante {winner.name.toUpperCase()} desplegó su protocolo nuclear. La paz mundial se renegocia bajo sus términos.<br /><br />
-                        <em>Esperando la decisión final del comandante victorioso…</em></>}
+            <Announcement critical tone={endgameChoice === 'destruction' ? 'nuclear' : 'default'} kicker="Fin de la partida" title={title}
+                actions={choosing ? <>
+                    <Button variant="primary" onClick={() => onEndgameChoice('victory')}>Terminar en paz</Button>
+                    <Button variant="danger" onClick={() => onEndgameChoice('destruction')}>Arrasar el mapa</Button>
+                </> : toMenu}>
+                {why}
             </Announcement>
+        );
+    }
+
+    // Eliminado: se avisa una vez y después puede seguir mirando la partida.
+    const meOut = players.find(p => String(p.id) === String(myId))?.isEliminated;
+    if (meOut && !outSeen) {
+        return (
+            <Announcement critical tone="danger" kicker="Fin de transmisión" title="Eliminado"
+                actions={<>
+                    <Button variant="primary" tone="danger" onClick={() => { multiplayer.leaveGame(); window.location.reload(); }}>Volver al menú</Button>
+                    <Button variant="ghost" onClick={() => setOutSeen(true)}>Ver la partida</Button>
+                </>} />
         );
     }
 

@@ -29,7 +29,7 @@ export const useMyPlayer = (): MyPlayerHook => {
     return {
         myPlayer,
         myPlayerIndex,
-        isMyTurn: myPlayerIndex !== -1 && myPlayerIndex === state.currentPlayerIndex,
+        isMyTurn: state.roundPhase !== 'RESOLUTION' && myPlayerIndex !== -1 && myPlayerIndex === state.currentPlayerIndex,
         resources,
         checkRoute: (start, end) => checkRouteBase(start, end, myPlayerIndex),
     };

@@ -33,11 +33,16 @@ export interface MissionNotification {
     /** Si está definido, la notificación es PRIVADA: sólo la recibe ese jugador. */
     targetPlayerId?: string | number | null;
     missionId?: string;
+    /** Avisos de batalla: quién atacó y quién defendió (para pintarlo según le toque a cada uno). */
+    attackerId?: string | number;
+    defenderId?: string | number;
     /**
      * Aviso de una batalla en curso (p. ej. "OFENSIVA EN CURSO"). Deja de tener
      * sentido cuando la batalla termina, así que el motor lo borra al cerrarla.
      */
     whileBattle?: boolean;
+    /** La batalla a la que se refiere el aviso (para borrar sólo el suyo al resolverse). */
+    battleId?: string;
 }
 
 export interface GameSettings {
@@ -112,10 +117,20 @@ export interface GameState {
     nextNotificationId: number;
 
     battleState: BattleState | null;
+    /**
+     * Correspondencia: ofensivas ya lanzadas que esperan la defensa. Se juegan en
+     * paralelo: el atacante sigue su turno (y puede lanzar más) y cada defensor
+     * responde cuando puede, con su propio plazo.
+     */
+    pendingDefenses: BattleState[];
 
     proxyWarCountry: string;
 
     winner: PlayerRef | null;
+    /** Lo que cada jugador ya cerró (informes de batalla y último aviso), para que no se repita en otro dispositivo. */
+    seen?: Record<string, { reports: string[]; notice: number }>;
+    /** Cómo ganó: despliegue nuclear o último comandante en pie. */
+    victoryType?: 'nuclear' | 'last_standing';
     endgameChoice: 'victory' | 'destruction' | null;
 
     usedAttackSources: string[];
@@ -126,7 +141,8 @@ export interface GameState {
      * 'PRODUCTION' = preturno simultáneo al inicio de la ronda (se producen
      * suministros). 'ACTION' = ronda de turnos (no se puede producir).
      */
-    roundPhase: 'PRODUCTION' | 'ACTION';
+    /** RESOLUTION: ya jugaron todos, pero quedan ofensivas por defender antes de la producción. */
+    roundPhase: 'PRODUCTION' | 'ACTION' | 'RESOLUTION';
     productionReadyIds: string[];
 
     /** Partida finalizada por el anfitrión (sin ganador). */
@@ -158,13 +174,14 @@ export const initialState: GameState = {
     owners: {},
     productionDeck: null,
     regionResources: null,
-    gameDate: new Date(2100, 0, 1),
+    gameDate: new Date(Date.UTC(2100, 0, 1)),
     turnOrder: [],
     turnOrderIndex: 0,
     notifications: [],
     notification: null,
     nextNotificationId: 1,
     battleState: null,
+    pendingDefenses: [],
     proxyWarCountry: 'País Desconocido',
     winner: null,
     endgameChoice: null,
@@ -222,5 +239,5 @@ export function toGameDate(v: unknown): Date {
         const d = new Date(typeof v === 'string' ? v : Number(v));
         if (!isNaN(d.getTime())) return d;
     }
-    return new Date(2100, 0, 1);
+    return new Date(Date.UTC(2100, 0, 1));
 }

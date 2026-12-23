@@ -180,10 +180,15 @@ function playGame(pace: GameSettings['pace']) {
     if (async) {
         expect(t.s.battleState!.phase).toBe('ATTACKER_COMMIT');
         t.run('A', { type: 'BATTLE_COMMIT', cardIds: t.s.battleState!.attackerHand.slice(0, 3).map(c => c.id) });
-        expect(t.s.battleState!.phase).toBe('DEFENDER_COMMIT');
-        expect(t.s.deadline!.kind).toBe('defense');
-        t.run('B', { type: 'BATTLE_COMMIT', cardIds: t.s.battleState!.defenderHand.slice(0, 3).map(c => c.id) });
+        // La ofensiva queda pendiente con su propio plazo y A sigue jugando su turno (T17).
         expect(t.s.battleState).toBeNull();
+        expect(t.s.pendingDefenses).toHaveLength(1);
+        const pending = t.s.pendingDefenses![0];
+        expect(pending.phase).toBe('DEFENDER_COMMIT');
+        expect(pending.defenseDeadlineAt).toBeGreaterThan(t.now);
+        expect(t.s.deadline!.kind).toBe('turn');
+        t.run('B', { type: 'BATTLE_COMMIT', battleId: pending.id, cardIds: pending.defenderHand.slice(0, 3).map(c => c.id) });
+        expect(t.s.pendingDefenses).toHaveLength(0);
         const report = t.s.battleReports.at(-1)!;
         expect(report.clashes).toHaveLength(3);
         attackerWon = report.winner === 'attacker';

@@ -7,8 +7,9 @@ import { MissionModal } from './shared/modals/MissionModal';
 import { SecondaryMissionsModal } from './shared/modals/SecondaryMissionsModal';
 import { GameSettingsModal } from './shared/modals/GameSettingsModal';
 import { Button, Option, Section } from '../ui/components';
-import { listSavedGames } from '../hooks/useAsyncGame';
+import { useAccount, type AccountGame } from '../hooks/useAccount';
 import type { GamePace } from '../hooks/useTransport';
+import { MyColor } from './game/TurnBar';
 
 const TURN_OPTIONS = [
     { value: 10, label: '10 minutos (prueba)' },
@@ -39,15 +40,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
         updateSettings,
         pace,
         personalLink,
-        openSavedGame,
+        cancelGame,
+        leaveGame,
     } = useMultiplayerContext();
+    const [confirmCancel, setConfirmCancel] = useState(false);
+    const account = useAccount();
+    const [authMode, setAuthMode] = useState<'login' | 'create'>('login');
+    const [aliasInput, setAliasInput] = useState('');
+    const [pin, setPin] = useState('');
     const [newPace, setNewPace] = useState<GamePace>('live');
+    const [bots, setBots] = useState(0);
     const [copied, setCopied] = useState(false);
-    const savedGames = listSavedGames();
 
 
 
-    const [playerName, setPlayerName] = useState('');
+    const playerName = account.alias ?? '';
     const [joinGameId, setJoinGameId] = useState('');
     const [showRules, setShowRules] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
@@ -66,14 +73,16 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
 
     // Handle Create Game
     const handleCreate = async () => {
-        if (!playerName) return alert('Ingresa tu nombre primero');
-        await createGame(playerName, newPace);
+        if (!playerName) return;
+        const vsBots = account.isDev ? bots : 0;
+        // Contra IAs, plazo largo: las IAs responden al instante y la persona juega a su ritmo.
+        await createGame(playerName, newPace, vsBots ? { turnMinutes: 48 * 60 } : undefined, account.token, vsBots);
     };
 
     // Handle Join Game
     const handleJoin = async () => {
-        if (!playerName) return alert('Ingresa tu nombre primero');
-        if (!joinGameId) return alert('Ingresa el ID de la partida');
+        if (!playerName) return;
+        if (!joinGameId) return alert('Ingresá el código de la partida');
 
         let targetId = joinGameId.trim();
         
@@ -93,7 +102,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
             }
         }
 
-        await joinGame(targetId, playerName);
+        await joinGame(targetId, playerName, account.token);
     };
 
     // React to Game Start
@@ -149,17 +158,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                         <Section title={`Personal autorizado · ${lobbyPlayers.length}`}>
                             {lobbyPlayers.map((p, idx) => (
                                 <div key={p.playerId} className="ui-kv">
-                                    <span><span className="ui-muted">{String(idx + 1).padStart(2, '0')}</span> {p.name}{String(p.playerId) === String(playerId) ? ' (vos)' : ''}</span>
+                                    <span><span className="ui-muted">{String(idx + 1).padStart(2, '0')}</span> {String(p.playerId) === String(playerId) ? <MyColor color="var(--green)" name={p.name} /> : p.name}</span>
                                     {p.isHost && <span className="ui-badge" style={{ color: 'var(--yellow)' }}>Anfitrión</span>}
                                 </div>
                             ))}
                         </Section>
-                        <p className="ui-muted" style={{ fontSize: '0.85rem' }}>Compartí el ID para que se unan otros comandantes (2 a 8).</p>
                         {pace === 'async' && (
                             <Section title="Partida por correspondencia">
-                                <p className="ui-text" style={{ fontSize: '0.9rem' }}>
-                                    Cada comandante juega cuando puede. Si alguien no actúa antes del plazo, el sistema actúa por él.
-                                </p>
                                 <label className="ui-muted" style={{ fontSize: '0.8rem' }} htmlFor="turn-minutes">Plazo para cada jugada</label>
                                 <select id="turn-minutes" className="ui-select" disabled={!isHost}
                                     value={gameSettings?.turnMinutes ?? 1440}
@@ -173,7 +178,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                                     }}>{copied ? 'Enlace copiado' : 'Copiar mi enlace personal'}</Button>
                                 </div>
                                 <p className="ui-muted" style={{ fontSize: '0.78rem', marginTop: 6 }}>
-                                    Con tu enlace personal abrís esta partida desde otro dispositivo. No lo compartas: es tu asiento.
+                                    Para volver desde otro dispositivo, iniciá sesión con tu alias y tu PIN: la partida aparece en «Tus partidas». El enlace personal también sirve. No lo compartas: es tu asiento.
                                 </p>
                             </Section>
                         )}
@@ -195,6 +200,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                         ) : (
                             <p className="ui-note">Esperando que el anfitrión inicie la operación…</p>
                         )}
+                        <div className="ui-row" style={{ marginTop: 12, justifyContent: 'space-between' }}>
+                            <Button size="sm" variant="ghost" onClick={() => { leaveGame(); window.location.assign(window.location.pathname + window.location.search); }}>Volver al menú</Button>
+                            {isHost && cancelGame && (confirmCancel ? (
+                                <span className="ui-row">
+                                    <Button size="sm" variant="danger" onClick={() => { cancelGame(); setConfirmCancel(false); }}>Sí, cancelarla para todos</Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>No</Button>
+                                </span>
+                            ) : (
+                                <Button size="sm" variant="ghost" tone="danger" onClick={() => setConfirmCancel(true)}>Cancelar partida</Button>
+                            ))}
+                        </div>
                     </section>
                 </div>
 
@@ -208,19 +224,73 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
     }
 
     const connecting = connectionStatus === 'CONNECTING';
+
+    // Sin sesión: crear cuenta o iniciar sesión. Sólo alias y PIN (D11).
+    if (!account.alias) {
+        const creating = authMode === 'create';
+        const submit = async () => {
+            const ok = creating ? await account.createAccount(aliasInput, pin) : await account.login(aliasInput, pin);
+            if (ok) setPin('');
+        };
+        return (
+            <div className="lobby" data-tone="default">
+                <div style={{ width: '100%', maxWidth: 460 }}>
+                    <h1 className="lobby__brand">A.T.O.M.O.</h1>
+                    <section className="lobby__card">
+                        <form className="ui-stack" style={{ gap: 14 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
+                            <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Entrar">
+                                <Option label="Iniciar sesión" selected={!creating} onSelect={() => { setAuthMode('login'); account.clearError(); }} />
+                                <Option label="Crear cuenta" selected={creating} onSelect={() => { setAuthMode('create'); account.clearError(); }} />
+                            </div>
+                            <input className="ui-input" type="text" placeholder="ALIAS" maxLength={24} autoComplete="username"
+                                value={aliasInput} onChange={e => setAliasInput(e.target.value)} aria-label="Alias" />
+                            <input className="ui-input" type="password" inputMode="numeric" placeholder="PIN (4 A 6 NÚMEROS)" maxLength={6}
+                                autoComplete={creating ? 'new-password' : 'current-password'}
+                                value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN" />
+                            {account.error && <p className="ui-note" role="alert" data-tone="danger">{account.error}</p>}
+                            <Button variant="primary" size="lg" block type="submit" disabled={account.busy}>
+                                {account.busy ? 'Conectando…' : creating ? 'Crear cuenta' : 'Entrar'}
+                            </Button>
+                            <p className="ui-muted" style={{ fontSize: '0.78rem' }}>
+                                No uses tu nombre real ni datos personales.
+                            </p>
+                        </form>
+                    </section>
+                    <div style={{ textAlign: 'center', marginTop: 12 }}>{muteButton}</div>
+                </div>
+            </div>
+        );
+    }
+
+    const gameMeta = (g: AccountGame) => {
+        const state = g.phase === 'lobby' ? 'En espera' : g.phase === 'finished' ? 'Terminada' : g.yourTurn ? 'Tu turno' : 'En curso';
+        return `${state} · ${g.players.join(', ')} · código ${g.gameId}`;
+    };
+
     return (
         <div className="lobby" data-tone="default">
             <div style={{ width: '100%', maxWidth: 460 }}>
                 <h1 className="lobby__brand">A.T.O.M.O.</h1>
-                <p className="ui-kicker" style={{ textAlign: 'center', marginBottom: 24 }}>Guerra fría · año 2100</p>
                 <section className="lobby__card">
                     <div className="ui-stack" style={{ gap: 14 }}>
-                        <input className="ui-input" type="text" placeholder="TU NOMBRE DE GENERAL" maxLength={24}
-                            value={playerName} onChange={e => setPlayerName(e.target.value)} aria-label="Tu nombre" />
-                        <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Tipo de partida">
-                            <Option label="En vivo" meta="Todos conectados a la vez" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
-                            <Option label="Correspondencia" meta="Turnos con plazo, cada uno cuando puede" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
+                        <div className="ui-row" style={{ justifyContent: 'space-between' }}>
+                            <div>
+                                <div className="ui-kicker">Comandante</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{account.alias}</div>
+                            </div>
+                            <Button size="sm" variant="ghost" onClick={account.logout}>Cerrar sesión</Button>
                         </div>
+                        {account.isDev && (
+                            <select className="ui-select" aria-label="IAs" value={bots} onChange={e => setBots(Number(e.target.value))}>
+                                {[0, 1, 2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{n === 0 ? 'Sin IAs' : n === 1 ? '1 IA' : `${n} IAs`}</option>)}
+                            </select>
+                        )}
+                        {!(account.isDev && bots > 0) && (
+                            <div className="ui-grid" style={{ gridTemplateColumns: '1fr 1fr' }} role="radiogroup" aria-label="Tipo de partida">
+                                <Option label="En vivo" selected={newPace === 'live'} onSelect={() => setNewPace('live')} />
+                                <Option label="Correspondencia" selected={newPace === 'async'} onSelect={() => setNewPace('async')} />
+                            </div>
+                        )}
                         <Button variant="primary" size="lg" block onClick={handleCreate} disabled={connecting}>
                             {connecting ? 'Conectando…' : 'Crear nueva partida'}
                         </Button>
@@ -232,12 +302,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onGameStart, muted, onMuteToggle }
                         {errorBox}
                     </div>
                 </section>
-                {savedGames.length > 0 && (
+                {account.games.length > 0 && (
                     <section className="lobby__card" style={{ marginTop: 16 }}>
                         <Section title="Tus partidas por correspondencia">
                             <div className="ui-stack">
-                                {savedGames.map(g => (
-                                    <Option key={g.id} label={g.name} meta={`Código ${g.id}`} onSelect={() => void openSavedGame(g.id)} />
+                                {account.games.map(g => (
+                                    <Option key={g.gameId} label={g.isHost ? 'Tu partida' : 'Partida'} meta={gameMeta(g)}
+                                        onSelect={() => void joinGame(g.gameId, playerName, account.token)} />
                                 ))}
                             </div>
                         </Section>

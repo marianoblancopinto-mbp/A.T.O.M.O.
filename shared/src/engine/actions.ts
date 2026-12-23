@@ -243,7 +243,7 @@ export function generateNuclearDesign(state: GameState, actorId: unknown, region
     if (err) return fail(err);
     let next = consumeCards(state, me.id, [techId, rawId] as string[]);
     next = addSpecial(next, me.id, card(ctx, 'NUCLEAR_WEAPON', DESIGN_NAME, regionId, 'Capacidad de ataque nuclear global mientras se controle el territorio.'));
-    return ok(notify(next, { type: 'NUCLEAR_DESIGN', title: 'DISEÑO COMPLETADO', message: `Los archivos de diseño en ${regionTitle(regionId)} han sido recuperados y procesados.`, color: '#ff9100' }));
+    return ok(notify(next, { type: 'NUCLEAR_DESIGN', title: 'DISEÑO COMPLETADO', message: `Los archivos de diseño en ${regionTitle(regionId)} han sido recuperados y procesados.`, color: '#ff9100', targetPlayerId: me.id }));
 }
 
 export function extractMineral(state: GameState, actorId: unknown, regionId: unknown, ids: { techId?: unknown; ironId?: unknown; waterId?: unknown }, ctx: EngineContext): EngineResult {

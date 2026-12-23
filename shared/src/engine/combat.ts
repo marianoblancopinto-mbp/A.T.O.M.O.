@@ -57,9 +57,12 @@ function restrictedByTreaties(state: GameState, attackerId: unknown, defenderId:
 export function validAttackSources(state: GameState, attackerId: unknown, targetId: string): string[] {
     const attacker = getPlayer(state, attackerId);
     if (!attacker || !isRegion(targetId) || owns(state, attackerId, targetId)) return [];
+    // Un país con una ofensiva esperando defensa no puede ser origen ni destino de otra.
+    const busy = new Set((state.pendingDefenses ?? []).flatMap(b => [b.attackSourceId, b.targetRegionId]));
+    if (busy.has(targetId)) return [];
     const restricted = restrictedByTreaties(state, attackerId, state.owners[targetId]);
     return neighborsOf(attacker, targetId).filter(src =>
-        owns(state, attackerId, src) && !state.usedAttackSources.includes(src) && !restricted.has(src));
+        owns(state, attackerId, src) && !state.usedAttackSources.includes(src) && !restricted.has(src) && !busy.has(src));
 }
 
 export function computeBonuses(state: GameState, attacker: PlayerData, sourceId: string, targetId: string) {
@@ -107,13 +110,14 @@ export function buildDeck(random: Random): Card[] {
 // ============================================================================
 
 export function attack(state: GameState, actorId: unknown, sourceId: unknown, targetId: unknown, random: Random): EngineResult {
+    if (state.roundPhase === 'RESOLUTION') return fail('La ronda terminó: faltan defensas.');
     if (state.roundPhase !== 'ACTION') return fail('No se puede atacar durante la fase de producción (preturno).');
     if (state.battleState) return fail('Ya hay una batalla en curso.');
     const attacker = currentPlayer(state);
     if (!attacker || !sameId(attacker.id, actorId)) return fail('Sólo podés atacar en tu turno.');
     if (!isRegion(sourceId) || !isRegion(targetId)) return fail('Región inválida.');
     if (!validAttackSources(state, actorId, targetId).includes(sourceId)) {
-        return fail('No podés atacar ese país desde ese origen (no es limítrofe, ya atacó este turno o lo impide un tratado).');
+        return fail('No podés atacar ese país desde ese origen (no es limítrofe, ya atacó este turno, lo impide un tratado o ese frente ya tiene una ofensiva esperando defensa).');
     }
 
     const defenderId = state.owners[targetId];
@@ -130,6 +134,8 @@ export function attack(state: GameState, actorId: unknown, sourceId: unknown, ta
     const isAiCheating = isNeutral && Math.floor(random() * 100) + 1 <= (state.settings.aiDifficulty ?? 50);
 
     const battle: BattleState = {
+        // Único: cada origen ataca una sola vez por turno. No usa el azar (no cambia las manos).
+        id: `of-${state.gameDate.getTime()}-${state.turnOrderIndex}-${sourceId}-${targetId}`,
         isActive: true,
         attacker: playerRef(attacker),
         defender,
@@ -253,6 +259,8 @@ export function nextRound(state: GameState, actorId: unknown): EngineResult {
             message: `LAS FUERZAS DE ${b.attacker.name.toUpperCase()} HAN TOMADO EL CONTROL DE ${regionTitle(b.targetRegionId).toUpperCase()}.`,
             color: b.attacker.color,
             playerName: b.attacker.name,
+            attackerId: b.attacker.id,
+            defenderId: b.defender.id,
         });
     }
     return ok(next);
