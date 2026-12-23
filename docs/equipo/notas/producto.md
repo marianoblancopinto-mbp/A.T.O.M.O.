@@ -16,6 +16,7 @@
 - 2026-12-15 — claude/project-thread-y11gnv — Iris crea el equipo, el estándar, las decisiones y la lista de tareas.
 - 2026-12-15 — claude/project-thread-fifihu — PR #9 (T1, T4, T10, T11), alineado con el equipo de PR #8.
 - 2026-12-15 — claude/project-thread-fifihu — prueba en el sitio después del merge de #9; T12.
+- 2026-12-15 — claude/modest-thompson-7xuqgk — T1 probada en rojo; T3 por subagente motor (partida completa, sin arreglos).
 - 2026-12-15 — claude/project-thread-fifihu — merge de #10; batalla completa probada en el sitio (`c86abjvmg`).
 - 2026-12-15 — claude/project-thread-fifihu — merge de #13; D10: el lead mergea sus PRs cuando pasan los chequeos.
 - 2026-12-16 — claude/project-thread-fifihu — T13 (D11): cuentas con alias y PIN (PR #15). En cola: ventana de producción ocultable, varios ataques por turno, terminar partida, inventario por tipo.

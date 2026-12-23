@@ -16,6 +16,7 @@
 ## Bitácora
 - 2026-12-15 — claude/project-thread-y11gnv — se crea el rol.
 - 2026-12-15 — claude/project-thread-fifihu — T4: "OFENSIVA EN CURSO" se borra al terminar la batalla (PR #9).
+- 2026-12-15 — claude/modest-thompson-7xuqgk — T3: test de partida completa hasta la victoria en los dos modos; sin arreglos al motor.
 - 2026-12-16 — claude/project-thread-fifihu — T17: varias ofensivas por turno en Correspondencia.
 - 2026-12-16 — claude/project-thread-fifihu — T20: `engine/bot.ts` (`botCandidates`, `runBots`, `personalityFor`, `estimateAttackWin`). Decide con `projectFor`; `runBots` también mueve la IA neutral en vivo. En simulaciones de 3 IAs las partidas terminan con victoria nuclear en 6 a 15 años.
 - 2026-12-17 — claude/project-thread-fifihu — T22a: `generateNuclearDesign` avisa sólo al dueño (`targetPlayerId`); la carrera nuclear es secreta.
@@ -49,3 +50,4 @@
   Etiopía, Marruecos, Costa de Marfil, Sudáfrica, Mozambique y Madagascar tenían "Desconocido" y
   ninguna bonificación. Terrenos elegidos por geografía (propuesta del equipo, Mariano puede
   cambiarlos). Un test exige terreno para los 60 países.
+- 2026-12-23 — claude/modest-thompson-7xuqgk — T3 al día con main: la batalla de Correspondencia del test pasa a ofensiva pendiente (T17).

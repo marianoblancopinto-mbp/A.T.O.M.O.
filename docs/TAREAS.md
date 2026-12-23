@@ -62,7 +62,10 @@ tarea nueva (T10, T11…), con el mismo formato.
   tests.
 - **Terminada cuando:** el PR de esta tarea muestra el chequeo en verde; un test roto a propósito
   en una rama aparte lo pone en rojo (link en el PR, y esa rama se borra después).
-- **Estado:** PR #9 (`.github/workflows/verificar.yml`, en verde en el PR). Falta la prueba con un test roto a propósito.
+- **Estado:** terminada. PR #9 (`.github/workflows/verificar.yml`, en verde). Prueba en rojo
+  (2026-12-15): PR #11, un test roto a propósito, falló en el paso de tests
+  (https://github.com/marianoblancopinto-mbp/A.T.O.M.O./actions/runs/49455019467). PR #11 cerrado;
+  la rama `claude/prueba-chequeo-rojo` la tiene que borrar Mariano (la sesión no puede).
 
 ### T2 — Los dos modos publicados responden
 - **Rol:** servidor (sólo lectura; no cambia código salvo que encuentre un error del repo).
@@ -111,7 +114,11 @@ tarea nueva (T10, T11…), con el mismo formato.
   `src/components/shared/modals/RulesModal.tsx`), o pararse y reportarlo si la duda es de reglas.
 - **Terminada cuando:** el test pasa en los dos modos y llega a un ganador; cada arreglo está
   explicado en el PR con la línea del manual que respeta.
-- **Estado:** pendiente
+- **Estado:** terminada (PR #12, `shared/src/engine/partida.test.ts`). Llega a la victoria en los
+  dos modos sin arreglar nada del motor. En Correspondencia la batalla sigue el esquema de T17 (la
+  ofensiva queda pendiente con su plazo y el defensor la responde por su id). Salieron dos dudas de
+  reglas: el país del diseño nuclear (resuelto en T22a) y dónde se arma la red de espionaje (el
+  manual dice cualquier país propio, hasta 4; el motor acepta 4 sedes fijas).
 
 ### T4 — Avisos que quedan en pantalla después de una batalla
 - **Rol:** cliente.
